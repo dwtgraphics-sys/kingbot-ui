@@ -4977,6 +4977,22 @@ async function refreshStatus(btn) {
       setPill($("conn"), "s-warn", L("متصل · مشفّر · ", "Connected · encrypted · ") + fmtTime(s.updated));
       return;
     }
+    kbCachePut("st", s);
+    applyStatus(s, false);
+  } catch (e) { setMsg("m-status", errText(e), "err"); setPill($("conn"), "s-bad", "غير متصل"); }
+  finally { if (btn) btn.disabled = false; }
+}
+// v356: the last data is kept on this device and shown at once when the panel opens, then refreshed from GitHub.
+// Never for an encrypted server (its data must not sit in plain text in the browser).
+function kbCacheKey(k) { return "kb_cache_" + k + "_" + curServerId(); }
+function kbCachePut(k, v) { try { if (encOn()) return; localStorage.setItem(kbCacheKey(k), JSON.stringify({ t: Date.now(), v })); } catch (_) {} }
+function kbCacheGet(k) { try { const o = JSON.parse(localStorage.getItem(kbCacheKey(k)) || "null"); return o && o.v ? o : null; } catch (_) { return null; } }
+function kbShowCached() {
+  const c = kbCacheGet("ctl"); if (c) try { applySettings(c.v); } catch (_) {}
+  const st = kbCacheGet("st"); if (st) try { applyStatus(st.v, true); } catch (_) {}
+}
+function applyStatus(s, cached) {
+  try {
     const age = minutesAgo(s.updated);
     const [label, cls] = age > 7 && s.state !== "stopped" ? ["لا يرد منذ " + Math.round(age) + " دقيقة", "s-bad"] : (STATES[s.state] || ["غير معروف", "s-idle"]);
     setPill($("state"), cls, label);
@@ -4998,9 +5014,9 @@ async function refreshStatus(btn) {
     try { renderStats(s.city); renderChars(s.city); lastStatus = s; renderAccount(); renderPages(); renderMarches(s.city); try { ssxShow(); } catch (_) {} try { capCheck(s); } catch (_) {} rotNow = (s.city || {}).rotation || null; renderRotNow(); } catch (_) {}
     logLines = s.log || []; renderLog();
     recorded = s.recorded || []; renderActs();
+    if (cached) { setPill($("conn"), "s-warn", L("📦 بيانات محفوظة من ", "📦 Saved data from ") + fmtTime(s.updated) + L(" — جارٍ التحديث…", " — updating…")); return; }
     setPill($("conn"), "s-good", L("متصل · ", "Connected · ") + fmtTime(s.updated)); setMsg("m-status", "");
-  } catch (e) { setMsg("m-status", errText(e), "err"); setPill($("conn"), "s-bad", "غير متصل"); }
-  finally { if (btn) btn.disabled = false; }
+  } catch (e) { if (!cached) { setMsg("m-status", errText(e), "err"); setPill($("conn"), "s-bad", "غير متصل"); } }
 }
 
 async function loadSettings() {
@@ -5009,6 +5025,16 @@ async function loadSettings() {
     if (f) {
       const d = await kbParse(await download(f.id), curServer().control);
       if (d._locked) { setMsg("m-send", "🔐 الإعدادات مشفّرة: أدخل عبارة المرور لعرضها وتعديلها.", "err"); renderAll(); return; }
+      kbCachePut("ctl", d);
+      applySettings(d);
+    }
+  } catch (e) { setMsg("m-send", errText(e), "err"); }
+  window.kbCtlFresh = true;                                  // v356: saved (old) settings are never sent back
+  renderAll();
+}
+function applySettings(d) {
+  {
+    {
       settings = { running: d.running !== false, loop_minutes: d.loop_minutes || 60, tasks: Array.isArray(d.tasks) ? d.tasks : settings.tasks, schedule: d.schedule || settings.schedule, daily_pause: d.daily_pause || settings.daily_pause, freeze_until: d.freeze_until || null, presets: (d.presets && typeof d.presets === "object") ? d.presets : (settings.presets || {}), char_rotation: d.char_rotation || settings.char_rotation || { enabled: false, slots: [] }, stream: (d.stream && typeof d.stream === "object") ? d.stream : (settings.stream || { enabled: true }), march_control: (d.march_control && typeof d.march_control === "object") ? d.march_control : (settings.march_control || {}), commander_presets: (d.commander_presets && typeof d.commander_presets === "object") ? d.commander_presets : (settings.commander_presets || {}), smart_schedule: (d.smart_schedule && typeof d.smart_schedule === "object") ? d.smart_schedule : (settings.smart_schedule || undefined), events_hunter: (d.events_hunter && typeof d.events_hunter === "object") ? d.events_hunter : (settings.events_hunter || undefined), merchant_tavern: (d.merchant_tavern && typeof d.merchant_tavern === "object") ? d.merchant_tavern : (settings.merchant_tavern || undefined), relogin_cooldown_min: d.relogin_cooldown_min || settings.relogin_cooldown_min || undefined, conduct_min: d.conduct_min || settings.conduct_min || undefined, schedule_profiles: Array.isArray(d.schedule_profiles) ? d.schedule_profiles : (settings.schedule_profiles || undefined), automation_rules: Array.isArray(d.automation_rules) ? d.automation_rules : (settings.automation_rules || undefined), sched_ranges: (d.sched_ranges && typeof d.sched_ranges === "object") ? d.sched_ranges : (settings.sched_ranges || undefined), telegram_reset: d.telegram_reset || settings.telegram_reset || undefined, alerts: (d.alerts && typeof d.alerts === "object") ? d.alerts : (settings.alerts || undefined), sign_out_schedule: (d.sign_out_schedule && typeof d.sign_out_schedule === "object") ? d.sign_out_schedule : (settings.sign_out_schedule || undefined) };
       try { mcFill(); } catch (_) {}
       try { cpzFill(); } catch (_) {}
@@ -5020,12 +5046,13 @@ async function loadSettings() {
       try { if (window.v18bFill) window.v18bFill(); } catch (_) {}
       lastShotRequest = d.shot_request || null;
     }
-  } catch (e) { setMsg("m-send", errText(e), "err"); }
-  renderAll();
+  }
+  try { renderAll(); } catch (_) {}
 }
 
 function stamp() { return new Date().toISOString().replace(/\D/g, "").slice(0, 17); }
 window.sendSettings = async function sendSettings(extra, msgId, btn) {
+  if (!window.kbCtlFresh) { try { setMsg(msgId || "m-send", L("⏳ لحظات… يتم تحميل الإعدادات الحالية من السيرفر قبل الحفظ.", "⏳ Loading the current settings before saving…"), "err"); } catch (_) {} return; }
   settings.running = $("running").checked; settings.loop_minutes = Number($("loop").value); readSched();
   const order = ALL.map(a => a.routine);
   const tasks = settings.tasks.slice().sort((a, b) => order.indexOf(a.routine) - order.indexOf(b.routine));
@@ -5399,6 +5426,7 @@ $("b-shot").addEventListener("click", requestShot);
 renderAll();
 (async () => {
   if (!getGhToken()) { setPill($("conn"), "s-bad", "اضغط هنا لإدخال رمز GitHub"); setMsg("m-status", "أدخل رمز GitHub Token بالضغط على شارة الاتصال في الأعلى.", "err"); return; }
+  try { kbShowCached(); } catch (_) {}                       // v356: last saved data first, then refresh
   await loadServers(); await loadSettings(); await refreshStatus(); showLastShot();
   setInterval(() => { if (!document.hidden) refreshStatus(); }, 60000);
 })();
