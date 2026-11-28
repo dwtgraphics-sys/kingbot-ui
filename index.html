@@ -2911,7 +2911,9 @@ if (["home", "acts", "sched", "log", "gains", "about", "subs", "contact"].includ
 
 
 /* ---------- v105: مكاسبي + الإشعارات ---------- */
-const GN_NAMES = { food: "طعام", wood: "خشب", stone: "حجر", gold: "ذهب", gems: "جواهر" };
+const GN_NAMES = {   // names follow the dashboard language
+  get food() { return window.L("طعام", "Food"); }, get wood() { return window.L("خشب", "Wood"); }, get stone() { return window.L("حجر", "Stone"); },
+  get gold() { return window.L("ذهب", "Gold"); }, get gems() { return window.L("جواهر", "Gems"); } };
 const GN_ICO = { food: "🌾", wood: "🪵", stone: "🪨", gold: "🪙", gems: "💎" }, GN_COL = { food: "#e0a93b", wood: "#b07a45", stone: "#9aa3ad", gold: "#f3d35a", gems: "#e2446c" };   // EARN-02
 let gnRange = 30;
 let gnAll = [], gnByChar = {}, gnChar = "", gnKpiDays = 30;   // UX-04
@@ -2929,34 +2931,35 @@ function gnUx04() {
   if (!cw || !kp || !dd) return;
   const names = Object.keys(gnByChar || {});
   cw.hidden = !names.length;
-  cw.innerHTML = '<button type="button" data-c=""' + (gnChar ? "" : ' class="on"') + '>👥 كل الشخصيات</button>' +
-    names.map(n => '<button type="button" data-c="' + esc(n) + '"' + (gnChar === n ? ' class="on"' : "") + '>👤 ' + esc(n) + '</button>').join("");
+  cw.innerHTML = '<button type="button" data-c=""' + (gnChar ? "" : ' class="on"') + '>👥 ' + window.L("كل الشخصيات", "All characters") + '</button>' +
+    names.map(n => '<button type="button" data-c="' + esc(n) + '"' + (gnChar === n ? ' class="on"' : "") + '>👤 ' + (n === "default" ? window.L("بدون شخصية", "No character") : esc(n)) + '</button>').join("");
   const val = d => gnRes === "all" ? ["food", "wood", "stone", "gold"].reduce((a, k) => a + (+d[k] || 0), 0) : (+d[gnRes] || 0);
   const h = gnHist.slice(-gnKpiDays), act = h.filter(d => val(d) > 0), total = h.reduce((a, d) => a + val(d), 0);
   const best = h.reduce((b, d) => (val(d) > (b ? val(b) : 0) ? d : b), null);
-  const rn = gnRes === "all" ? "📊 الموارد الأربعة" : (GN_ICO[gnRes] || "") + " " + (GN_NAMES[gnRes] || gnRes);
-  kp.innerHTML = '<div class="gn-kpi-h"><b>ملخص ' + rn + '</b><span class="seg" role="group" aria-label="فترة الملخص">' +
-    [14, 30].map(n => '<button type="button" data-k="' + n + '"' + (gnKpiDays === n ? ' class="on"' : "") + '>' + n + ' يوم</button>').join("") +
+  const rn = gnRes === "all" ? window.L("📊 الموارد الأربعة", "📊 All four resources") : (GN_ICO[gnRes] || "") + " " + (GN_NAMES[gnRes] || gnRes);
+  kp.innerHTML = '<div class="gn-kpi-h"><b>' + window.L("ملخص ", "Summary · ") + rn + '</b><span class="seg" role="group" aria-label="' + window.L("فترة الملخص", "Summary period") + '">' +
+    [14, 30].map(n => '<button type="button" data-k="' + n + '"' + (gnKpiDays === n ? ' class="on"' : "") + '>' + n + window.L(" يوم", " days") + '</button>').join("") +
     '</span> <button type="button" class="info-btn" data-ux="gnkpi" aria-label="شرح">❗</button></div>' +
-    '<div class="gn-kpi-c"><div><small>الإجمالي</small><b>' + fmtN(total) + '</b></div>' +
-    '<div><small>المتوسط لكل يوم نشط</small><b>' + fmtN(act.length ? Math.round(total / act.length) : 0) + '</b></div>' +
-    '<div><small>أفضل يوم</small><b>' + (best ? fmtN(val(best)) : "—") + '</b><em>' + (best ? esc(best.day || "") : "") + '</em></div>' +
-    '<div><small>الأيام النشطة</small><b>' + act.length + ' <small>من ' + h.length + '</small></b></div></div>';
+    '<div class="gn-kpi-c"><div><small>' + window.L("الإجمالي", "Total") + '</small><b>' + fmtN(total) + '</b></div>' +
+    '<div><small>' + window.L("المتوسط لكل يوم نشط", "Average per active day") + '</small><b>' + fmtN(act.length ? Math.round(total / act.length) : 0) + '</b></div>' +
+    '<div><small>' + window.L("أفضل يوم", "Best day") + '</small><b>' + (best ? fmtN(val(best)) : "—") + '</b><em>' + (best ? esc(best.day || "") : "") + '</em></div>' +
+    '<div><small>' + window.L("الأيام النشطة", "Active days") + '</small><b>' + act.length + ' <small>' + window.L("من ", "of ") + h.length + '</small></b></div></div>';
   const last30 = gnHist.slice(-30), today = gnHist[gnHist.length - 1] || {};
   const sum = k => last30.reduce((a, d) => a + (+d[k] || 0), 0);
-  const DID = [["barb", "⚔️", "برابرة هُزموا"], ["gem_mines", "💎", "مناجم جواهر جُمعت"], ["rally", "🏰", "حشود حصون بدأها"], ["rally_join", "🚩", "حشود انضم إليها"]];
-  dd.innerHTML = '<h3 class="gn-did-h">🤖 ماذا فعل البوت <small>(آخر 30 يوماً + اليوم)</small> <button type="button" class="info-btn" data-ux="gndid" aria-label="شرح">❗</button></h3><div class="gn-did-c">' +
-    DID.map(([k, i, n]) => '<div><span>' + i + '</span><b>' + fmtN(sum(k)) + '</b><small>' + n + '</small><em>اليوم: ' + fmtN(+today[k] || 0) + '</em></div>').join("") + '</div>';
+  const DID = [["barb", "⚔️", window.L("برابرة هُزموا", "Barbarians defeated")], ["gem_mines", "💎", window.L("مناجم جواهر جُمعت", "Gem mines gathered")], ["rally", "🏰", window.L("حشود حصون بدأها", "Fort rallies started")], ["rally_join", "🚩", window.L("حشود انضم إليها", "Rallies joined")]];
+  dd.innerHTML = '<h3 class="gn-did-h">🤖 ' + window.L("ماذا فعل البوت ", "What the bot did ") + '<small>' + window.L("(آخر 30 يوماً + اليوم)", "(last 30 days + today)") + '</small> <button type="button" class="info-btn" data-ux="gndid" aria-label="شرح">❗</button></h3><div class="gn-did-c">' +
+    DID.map(([k, i, n]) => '<div><span>' + i + '</span><b>' + fmtN(sum(k)) + '</b><small>' + n + '</small><em>' + window.L("اليوم: ", "Today: ") + fmtN(+today[k] || 0) + '</em></div>').join("") + '</div>';
 }
+window.addEventListener("kb-lang", () => { try { renderGains(); } catch (_) {} });
 function renderGains() {
   const tot = document.getElementById("gn-tot"), ch = document.getElementById("gn-chart"), tb = document.getElementById("gn-table");
   if (!tot) return;
   const h = gnHist.slice(-gnRange);
   if (!h.length) { tot.innerHTML = ""; tb.innerHTML = ""; try { gnUx04(); } catch (_) {} return; }
-  const rl = gnRange === 1 ? "اليوم" : gnRange + " يوم";
+  const rl = gnRange === 1 ? window.L("اليوم", "today") : gnRange + window.L(" يوم", " days");
   const lastD = gnHist[gnHist.length - 1] || {}, prevD = gnHist[gnHist.length - 2] || null;   // EARN-03: day-over-day badge
   const ddb = k => { if (!prevD) return ""; const a = +lastD[k] || 0, b = +prevD[k] || 0; if (!b) return ""; const p = Math.round((a - b) / b * 100);
-    return ' <em class="gn-dd ' + (p >= 0 ? "up" : "dn") + '" title="اليوم مقارنة بأمس">' + (p >= 0 ? "+" : "") + p + "%</em>"; };
+    return ' <em class="gn-dd ' + (p >= 0 ? "up" : "dn") + '" title="' + window.L("اليوم مقارنة بأمس", "Today vs yesterday") + '">' + (p >= 0 ? "+" : "") + p + "%</em>"; };
   tot.innerHTML = Object.keys(GN_NAMES).map(k => "<span>" + GN_ICO[k] + " " + GN_NAMES[k] + " (" + rl + "): <b>" + fmtN(h.reduce((a, d) => a + (+d[k] || 0), 0)) + "</b>" + ddb(k) + "</span>").join("");
   gnMetrics(h); try { gnUx04(); } catch (_) {}
   const W = 600, H = 200, pad = 26;
@@ -2979,7 +2982,7 @@ function renderGains() {
   });
   svg += '<text x="2" y="12">' + fmtN(max) + '</text></svg>';
   if (gnRes !== "all") ch.innerHTML = svg;
-  tb.innerHTML = "<tr><th>اليوم</th>" + Object.keys(GN_NAMES).map(k => "<th>" + GN_ICO[k] + " " + GN_NAMES[k] + "</th>").join("") + "<th>برابرة</th><th>حصون</th></tr>" +
+  tb.innerHTML = "<tr><th>" + window.L("اليوم", "Day") + "</th>" + Object.keys(GN_NAMES).map(k => "<th>" + GN_ICO[k] + " " + GN_NAMES[k] + "</th>").join("") + "<th>" + window.L("برابرة", "Barbarians") + "</th><th>" + window.L("حصون", "Forts") + "</th></tr>" +
     h.slice().reverse().map(d => "<tr><td><span class=\"gn-dl\">" + d.day.slice(0, 5) + "</span>" + d.day.slice(5) + "</td>" + Object.keys(GN_NAMES).map(k => '<td title="' + (+d[k] || 0).toLocaleString("en-US") + '" data-full="' + (+d[k] || 0).toLocaleString("en-US") + '">' + gnShort(d[k]) + "</td>").join("") +
       "<td>" + (+d.barb || 0) + "</td><td>" + ((+d.rally || 0) + (+d.rally_join || 0)) + "</td></tr>").join("");
 }
@@ -3831,17 +3834,17 @@ setTimeout(() => { try { ehxFill(); } catch (_) {} }, 0);
 function gnMetrics(h) { const box = document.getElementById("gn-met"); if (!box) return; const KS = ["food", "wood", "stone", "gold"];
   const ks = gnRes === "all" || gnRes === "gems" ? KS : [gnRes];
   const gain = h.reduce((a, d) => a + ks.reduce((b, k) => b + (+d[k] || 0), 0), 0), mins = h.reduce((a, d) => a + (+d.active_min || 0), 0);
-  const sent = h.reduce((a, d) => a + ks.reduce((b, k) => b + (+d["sent_" + k] || 0), 0), 0), lbl = ks.length > 1 ? "كل الموارد" : GN_NAMES[ks[0]];
+  const sent = h.reduce((a, d) => a + ks.reduce((b, k) => b + (+d["sent_" + k] || 0), 0), 0), lbl = ks.length > 1 ? window.L("كل الموارد", "All resources") : GN_NAMES[ks[0]];
   box.innerHTML = "";
   const card = (t, v, n) => { const d = document.createElement("div"); d.textContent = t; const b = document.createElement("b"); b.textContent = v; const sm = document.createElement("small"); sm.textContent = n; d.append(b, sm); box.appendChild(d); };
-  card("⚡ كفاءة الجمع (" + lbl + ")", mins >= 6 ? fmtN(gain / (mins / 60)) + " / ساعة عمل" : "—", mins >= 6 ? "ساعات عمل البوت في الفترة: " + (mins / 60).toFixed(1) : "تظهر بعد أول جولات من الإصدار 219");
-  card("🧾 الصافي بعد الإرسال (" + lbl + ")", fmtN(gain - sent), sent ? "أُرسل للحلفاء/النقل: " + fmtN(sent) : "لا يوجد إرسال موارد مسجّل في الفترة");
+  card(window.L("⚡ كفاءة الجمع (", "⚡ Gathering efficiency (") + lbl + ")", mins >= 6 ? fmtN(gain / (mins / 60)) + window.L(" / ساعة عمل", " / bot hour") : "—", mins >= 6 ? window.L("ساعات عمل البوت في الفترة: ", "Bot running hours in the period: ") + (mins / 60).toFixed(1) : window.L("تظهر بعد أول جولات من الإصدار 219", "Shows after the first rounds of version 219"));
+  card(window.L("🧾 الصافي بعد الإرسال (", "🧾 Net after sending (") + lbl + ")", fmtN(gain - sent), sent ? window.L("أُرسل للحلفاء/النقل: ", "Sent to allies/transport: ") + fmtN(sent) : window.L("لا يوجد إرسال موارد مسجّل في الفترة", "No resources sent in the period"));
   const net = box.lastChild, pc = gain > 0 ? Math.max(0, Math.min(100, (gain - sent) / gain * 100)) : 0;   // EARN-05: tactile net bar
   const bar = document.createElement("span"); bar.className = "gn-netbar"; bar.title = pc.toFixed(0) + "%"; const fill = document.createElement("i"); fill.style.width = pc + "%"; bar.appendChild(fill); net.appendChild(bar);
-  const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn gn-copy"; cp.textContent = "📋 نسخ الملخص";
-  cp.addEventListener("click", () => { const days = h.length, txt = "Kingbot — مكاسب " + lbl + " (" + days + " يوم): " + fmtN(gain) + " · الصافي بعد الإرسال " + fmtN(gain - sent) + (mins >= 6 ? " · " + fmtN(gain / (mins / 60)) + "/ساعة عمل" : "");
-    const ok = () => { cp.textContent = "✅ نُسخ"; setTimeout(() => cp.textContent = "📋 نسخ الملخص", 1800); };
-    try { navigator.clipboard.writeText(txt).then(ok, () => { prompt("انسخ الملخص:", txt); }); } catch (_) { prompt("انسخ الملخص:", txt); } });
+  const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn gn-copy"; cp.textContent = window.L("📋 نسخ الملخص", "📋 Copy summary");
+  cp.addEventListener("click", () => { const days = h.length, txt = "Kingbot — مكاسب " + lbl + " (" + days + window.L(" يوم): ", " days): ") + fmtN(gain) + window.L(" · الصافي بعد الإرسال ", " · net after sending ") + fmtN(gain - sent) + (mins >= 6 ? " · " + fmtN(gain / (mins / 60)) + window.L("/ساعة عمل", "/bot hour") : "");
+    const ok = () => { cp.textContent = window.L("✅ نُسخ", "✅ Copied"); setTimeout(() => cp.textContent = window.L("📋 نسخ الملخص", "📋 Copy summary"), 1800); };
+    try { navigator.clipboard.writeText(txt).then(ok, () => { prompt(window.L("انسخ الملخص:", "Copy the summary:"), txt); }); } catch (_) { prompt(window.L("انسخ الملخص:", "Copy the summary:"), txt); } });
   box.appendChild(cp); }
 // TASK-11: merchant_tavern {tavern_free_chests, merchant_buy_resources_only (always true), merchant_free_refresh} + today's counter
 function mtxGet() { if (typeof settings !== "object" || !settings) return {}; const m = settings.merchant_tavern = (settings.merchant_tavern && typeof settings.merchant_tavern === "object") ? settings.merchant_tavern : {};
@@ -6969,15 +6972,16 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   function paPower() { try { const p = (ST().city || {}).profile || {}, pw = +String(p.power || "").replace(/\D/g, ""); if (!pw) return JSON.parse(localStorage.getItem("kb_pa_power") || "{}");
       const d = JSON.parse(localStorage.getItem("kb_pa_power") || "{}"), k = new Date().toISOString().slice(0, 10); d[k] = pw; Object.keys(d).sort().slice(0, -60).forEach(x => delete d[x]); localStorage.setItem("kb_pa_power", JSON.stringify(d)); return d; } catch (_) { return {}; } }
   function paDraw() {
+    const T = window.L;
     const grid = $id("pa-grid"); if (!grid) return; const city = ST().city || {}, byc = city.history_by_char || {};
     const who = $id("pa-who"), names = Object.keys(byc);
-    who.innerHTML = ""; [["", "👥 كل الشخصيات"]].concat(names.map(n => [n, "👤 " + n])).forEach(([k, n]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.className = k === paWho ? "on" : ""; b.addEventListener("click", () => { paWho = k; paDraw(); }); who.appendChild(b); });
+    who.innerHTML = ""; [["", "👥 " + T("كل الشخصيات", "All characters")]].concat(names.map(n => [n, "👤 " + (n === "default" ? T("بدون شخصية", "No character") : n)])).forEach(([k, n]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.className = k === paWho ? "on" : ""; b.addEventListener("click", () => { paWho = k; paDraw(); }); who.appendChild(b); });
     who.hidden = !names.length;
     const hist = (paWho && byc[paWho]) ? byc[paWho] : (Array.isArray(city.history) ? city.history : (typeof gnHist !== "undefined" ? gnHist : []));
     const all = hist.slice().sort((a, b) => String(a.day).localeCompare(String(b.day))), cur = all.slice(-paDays), prev = all.slice(-paDays * 2, -paDays);
     const pw = paPower(), pwd = Object.keys(pw).sort();
-    const M = [["📦 الموارد المجموعة", d => (+d.food || 0) + (+d.wood || 0) + (+d.stone || 0) + (+d.gold || 0), true], ["💎 الجواهر", d => +d.gems || 0], ["⚔️ البرابرة", d => +d.barb || 0],
-      ["🏰 الحشود (بدأها + انضمام)", d => (+d.rally || 0) + (+d.rally_join || 0)], ["⏱️ ساعات العمل", d => (+d.active_min || 0) / 60], ["♻️ إعادة التشغيل", d => +d.restarts || 0]];
+    const M = [[T("📦 الموارد المجموعة", "📦 Resources gathered"), d => (+d.food || 0) + (+d.wood || 0) + (+d.stone || 0) + (+d.gold || 0), true], [T("💎 الجواهر", "💎 Gems"), d => +d.gems || 0], [T("⚔️ البرابرة", "⚔️ Barbarians"), d => +d.barb || 0],
+      [T("🏰 الحشود (بدأها + انضمام)", "🏰 Rallies (started + joined)"), d => (+d.rally || 0) + (+d.rally_join || 0)], [T("⏱️ ساعات العمل", "⏱️ Running hours"), d => (+d.active_min || 0) / 60], [T("♻️ إعادة التشغيل", "♻️ Restarts"), d => +d.restarts || 0]];
     const nf = v => { try { return fmtN(v); } catch (_) { return Math.round(v).toLocaleString(); } };
     grid.innerHTML = "";
     const card = (t, vals, sum, cmp) => { const d = document.createElement("div"); d.className = "pa-card"; const mx = Math.max(1, ...vals);
@@ -6986,10 +6990,11 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
       d.innerHTML = "<small>" + esc(t) + "</small><b>" + esc(sum) + "</b>" + svg + "</svg><span class=\"pa-cmp\">" + esc(cmp) + "</span>"; grid.appendChild(d); };
     M.forEach(([t, f, big]) => { const vals = cur.map(f), s = vals.reduce((a, b) => a + b, 0), avg = vals.length ? s / vals.length : 0, pv = prev.map(f), pavg = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : 0;
       const pct = pavg ? Math.round((avg - pavg) / pavg * 100) : null;
-      card(t, vals, t.startsWith("⏱️") ? s.toFixed(1) + " ساعة" : nf(s), "متوسط اليوم " + (t.startsWith("⏱️") ? avg.toFixed(1) : nf(avg)) + (pct == null ? "" : " · " + (pct >= 0 ? "▲ +" : "▼ ") + pct + "% عن الفترة السابقة")); });
-    if (pwd.length) { const v = pwd.slice(-paDays).map(k => pw[k]), g = v.length > 1 ? v[v.length - 1] - v[0] : 0; card("💪 نمو القوة", v.map(x => x - Math.min(...v)), (g >= 0 ? "+" : "") + nf(g), "آخر قراءة " + nf(v[v.length - 1])); }
-    $id("pa-note").textContent = cur.length ? "الفترة: " + cur[0].day + " ← " + cur[cur.length - 1].day + " (" + cur.length + " يوم)" : "لا توجد بيانات بعد — تظهر بعد أول يوم عمل للبوت.";
+      card(t, vals, t.startsWith("⏱️") ? s.toFixed(1) + T(" ساعة", " h") : nf(s), T("متوسط اليوم ", "Daily average ") + (t.startsWith("⏱️") ? avg.toFixed(1) : nf(avg)) + (pct == null ? "" : " · " + (pct >= 0 ? "▲ +" : "▼ ") + pct + T("% عن الفترة السابقة", "% vs previous period"))); });
+    if (pwd.length) { const v = pwd.slice(-paDays).map(k => pw[k]), g = v.length > 1 ? v[v.length - 1] - v[0] : 0; card(T("💪 نمو القوة", "💪 Power growth"), v.map(x => x - Math.min(...v)), (g >= 0 ? "+" : "") + nf(g), T("آخر قراءة ", "Last reading ") + nf(v[v.length - 1])); }
+    $id("pa-note").textContent = cur.length ? T("الفترة: ", "Period: ") + cur[0].day + " ← " + cur[cur.length - 1].day + " (" + cur.length + T(" يوم)", " days)") : T("لا توجد بيانات بعد — تظهر بعد أول يوم عمل للبوت.", "No data yet — it appears after the bot's first working day.");
   }
+  window.addEventListener("kb-lang", () => { try { paDraw(); } catch (_) {} });
   function paInit() { if (!$id("pa") || $id("pa").dataset.ready) return; $id("pa").dataset.ready = "1";
     $id("pa-rng").addEventListener("click", e => { const b = e.target.closest("button[data-d]"); if (!b) return; paDays = +b.dataset.d; $id("pa-rng").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); paDraw(); });
     paDraw(); setInterval(() => { if (!document.hidden) paDraw(); }, 120000); }
