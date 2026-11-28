@@ -2,8 +2,16 @@
  "count": 97,
  "commanders": [
   {
+   "name": "Achilles",
+   "img": "commanders/Achilles.png"
+  },
+  {
    "name": "Aethelflaed",
    "img": "commanders/Aethelflaed.png"
+  },
+  {
+   "name": "Afonso",
+   "img": "commanders/Afonso.png"
   },
   {
    "name": "Alexander Nevsky",
@@ -12,6 +20,10 @@
   {
    "name": "Alexander the Great",
    "img": "commanders/Alexander the Great.png"
+  },
+  {
+   "name": "Alp Arslan",
+   "img": "commanders/Alp Arslan.png"
   },
   {
    "name": "Amanitore",
@@ -24,6 +36,10 @@
   {
    "name": "Artemisia I",
    "img": "commanders/Artemisia I.png"
+  },
+  {
+   "name": "Arthur Pendragon",
+   "img": "commanders/Arthur Pendragon.png"
   },
   {
    "name": "Ashurbanipal",
@@ -46,12 +62,12 @@
    "img": "commanders/Baibars.png"
   },
   {
-   "name": "Belisarius Prime",
-   "img": "commanders/Belisarius Prime.png"
-  },
-  {
    "name": "Belisarius",
    "img": "commanders/Belisarius.png"
+  },
+  {
+   "name": "Belisarius Prime",
+   "img": "commanders/Belisarius Prime.png"
   },
   {
    "name": "Bertrand du Guesclin",
@@ -62,16 +78,28 @@
    "img": "commanders/Bjorn Ironside.png"
   },
   {
-   "name": "Boudica Prime",
-   "img": "commanders/Boudica Prime.png"
-  },
-  {
    "name": "Boudica",
    "img": "commanders/Boudica.png"
   },
   {
+   "name": "Boudica Prime",
+   "img": "commanders/Boudica Prime.png"
+  },
+  {
    "name": "Cao Cao",
    "img": "commanders/Cao Cao.png"
+  },
+  {
+   "name": "Casimir III",
+   "img": "commanders/Casimir III.png"
+  },
+  {
+   "name": "Catherine de' Medici",
+   "img": "commanders/Catherine de' Medici.png"
+  },
+  {
+   "name": "Centurion",
+   "img": "commanders/Centurion.png"
   },
   {
    "name": "Chandragupta Maurya",
@@ -90,6 +118,14 @@
    "img": "commanders/Cheok Jun-gyeong.png"
   },
   {
+   "name": "Choe Yeong",
+   "img": "commanders/Choe Yeong.png"
+  },
+  {
+   "name": "City Keeper",
+   "img": "commanders/City Keeper.png"
+  },
+  {
    "name": "Cleopatra VII",
    "img": "commanders/Cleopatra VII.png"
   },
@@ -102,6 +138,14 @@
    "img": "commanders/Constantine I.png"
   },
   {
+   "name": "Cyrus the Great",
+   "img": "commanders/Cyrus the Great.png"
+  },
+  {
+   "name": "David IV",
+   "img": "commanders/David IV.png"
+  },
+  {
    "name": "Diaochan",
    "img": "commanders/Diaochan.png"
   },
@@ -110,12 +154,20 @@
    "img": "commanders/Dido.png"
   },
   {
+   "name": "Dragon Lancer",
+   "img": "commanders/Dragon Lancer.png"
+  },
+  {
    "name": "Edward of Woodstock",
    "img": "commanders/Edward of Woodstock.png"
   },
   {
    "name": "El Cid",
    "img": "commanders/El Cid.png"
+  },
+  {
+   "name": "Elizabeth I",
+   "img": "commanders/Elizabeth I.png"
   },
   {
    "name": "Eulji Mundeok",
@@ -136,6 +188,10 @@
   {
    "name": "Gajah Mada",
    "img": "commanders/Gajah Mada.png"
+  },
+  {
+   "name": "Gang Gam-chan",
+   "img": "commanders/Gang Gam-chan.png"
   },
   {
    "name": "Genghis Khan",
@@ -166,36 +222,76 @@
    "img": "commanders/Hayam Wuruk.png"
   },
   {
+   "name": "Hector",
+   "img": "commanders/Hector.png"
+  },
+  {
    "name": "Henry V",
    "img": "commanders/Henry V.png"
   },
   {
-   "name": "Hermann Prime",
-   "img": "commanders/Hermann Prime.png"
+   "name": "Heraclius",
+   "img": "commanders/Heraclius.png"
   },
   {
    "name": "Hermann",
    "img": "commanders/Hermann.png"
   },
   {
+   "name": "Hermann Prime",
+   "img": "commanders/Hermann Prime.png"
+  },
+  {
    "name": "Honda Tadakatsu",
    "img": "commanders/Honda Tadakatsu.png"
+  },
+  {
+   "name": "Huo Qubing",
+   "img": "commanders/Huo Qubing.png"
   },
   {
    "name": "Imhotep",
    "img": "commanders/Imhotep.png"
   },
   {
-   "name": "Joan of Arc Prime",
-   "img": "commanders/Joan of Arc Prime.png"
+   "name": "Ishida Mitsunari",
+   "img": "commanders/Ishida Mitsunari.png"
+  },
+  {
+   "name": "Ivan IV",
+   "img": "commanders/Ivan IV.png"
+  },
+  {
+   "name": "Ivar the Boneless",
+   "img": "commanders/Ivar the Boneless.png"
+  },
+  {
+   "name": "Jadwiga",
+   "img": "commanders/Jadwiga.png"
+  },
+  {
+   "name": "Jan Zizka",
+   "img": "commanders/Jan Zizka.png"
   },
   {
    "name": "Joan of Arc",
    "img": "commanders/Joan of Arc.png"
   },
   {
+   "name": "Joan of Arc Prime",
+   "img": "commanders/Joan of Arc Prime.png"
+  },
+  {
+   "name": "John Hunyadi",
+   "img": "commanders/John Hunyadi.png"
+  },
+  {
    "name": "Julius Caesar",
    "img": "commanders/Julius Caesar.png"
+  },
+  {
+   "name": "Justinian I",
+   "img": "commanders/Justinian I.png"
   },
   {
    "name": "Keira",
@@ -230,12 +326,20 @@
    "img": "commanders/Margaret I.png"
   },
   {
+   "name": "Markswoman",
+   "img": "commanders/Markswoman.png"
+  },
+  {
    "name": "Mary",
    "img": "commanders/Mary.png"
   },
   {
    "name": "Matilda of Flanders",
    "img": "commanders/Matilda of Flanders.png"
+  },
+  {
+   "name": "Matthias Corvinus",
+   "img": "commanders/Matthias Corvinus.png"
   },
   {
    "name": "Mehmed II",
@@ -254,6 +358,10 @@
    "img": "commanders/Mulan.png"
   },
   {
+   "name": "Narses",
+   "img": "commanders/Narses.png"
+  },
+  {
    "name": "Nebuchadnezzar II",
    "img": "commanders/Nebuchadnezzar II.png"
   },
@@ -270,8 +378,20 @@
    "img": "commanders/Pelagius.png"
   },
   {
+   "name": "Pelagius Prime",
+   "img": "commanders/Pelagius Prime.png"
+  },
+  {
+   "name": "Pepin the Short",
+   "img": "commanders/Pepin the Short.png"
+  },
+  {
    "name": "Pericles",
    "img": "commanders/Pericles.png"
+  },
+  {
+   "name": "Philip II",
+   "img": "commanders/Philip II.png"
   },
   {
    "name": "Pyrrhus",
@@ -282,12 +402,12 @@
    "img": "commanders/Qin Shi Huang.png"
   },
   {
-   "name": "Ragnar Lodbrok Prime",
-   "img": "commanders/Ragnar Lodbrok Prime.png"
-  },
-  {
    "name": "Ragnar Lodbrok",
    "img": "commanders/Ragnar Lodbrok.png"
+  },
+  {
+   "name": "Ragnar Lodbrok Prime",
+   "img": "commanders/Ragnar Lodbrok Prime.png"
   },
   {
    "name": "Ramesses II",
@@ -310,12 +430,40 @@
    "img": "commanders/Sarka.png"
   },
   {
+   "name": "Scipio Aemilianus",
+   "img": "commanders/Scipio Aemilianus.png"
+  },
+  {
    "name": "Scipio Africanus",
    "img": "commanders/Scipio Africanus.png"
   },
   {
+   "name": "Scipio Africanus Prime",
+   "img": "commanders/Scipio Africanus Prime.png"
+  },
+  {
+   "name": "Selim I",
+   "img": "commanders/Selim I.png"
+  },
+  {
    "name": "Seondeok",
    "img": "commanders/Seondeok.png"
+  },
+  {
+   "name": "Shajar al-Durr",
+   "img": "commanders/Shajar al-Durr.png"
+  },
+  {
+   "name": "Shapur I",
+   "img": "commanders/Shapur I.png"
+  },
+  {
+   "name": "Siyaj K'ak'",
+   "img": "commanders/Siyaj K'ak'.png"
+  },
+  {
+   "name": "Stephen the Great",
+   "img": "commanders/Stephen the Great.png"
   },
   {
    "name": "Subutai",
@@ -330,8 +478,16 @@
    "img": "commanders/Sun Tzu.png"
   },
   {
+   "name": "Sun Tzu Prime",
+   "img": "commanders/Sun Tzu Prime.png"
+  },
+  {
    "name": "Takeda Shingen",
    "img": "commanders/Takeda Shingen.png"
+  },
+  {
+   "name": "Tamar of Georgia",
+   "img": "commanders/Tamar of Georgia.png"
   },
   {
    "name": "Tariq ibn Ziyad",
@@ -346,6 +502,10 @@
    "img": "commanders/Thutmose III.png"
   },
   {
+   "name": "Tokugawa Ieyasu",
+   "img": "commanders/Tokugawa Ieyasu.png"
+  },
+  {
    "name": "Tomoe Gozen",
    "img": "commanders/Tomoe Gozen.png"
   },
@@ -354,8 +514,28 @@
    "img": "commanders/Tomyris.png"
   },
   {
+   "name": "Trajan",
+   "img": "commanders/Trajan.png"
+  },
+  {
+   "name": "Vercingetorix",
+   "img": "commanders/Vercingetorix.png"
+  },
+  {
+   "name": "Wak Chanil Ajaw",
+   "img": "commanders/Wak Chanil Ajaw.png"
+  },
+  {
    "name": "William I",
    "img": "commanders/William I.png"
+  },
+  {
+   "name": "William Marshal",
+   "img": "commanders/William Marshal.png"
+  },
+  {
+   "name": "William Wallace",
+   "img": "commanders/William Wallace.png"
   },
   {
    "name": "Wu Zetian",
@@ -376,6 +556,10 @@
   {
    "name": "Yi Sun-sin",
    "img": "commanders/Yi Sun-sin.png"
+  },
+  {
+   "name": "Yi To",
+   "img": "commanders/Yi To.png"
   },
   {
    "name": "Zeno",
