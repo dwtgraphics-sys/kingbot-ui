@@ -1187,7 +1187,7 @@ main, .view, .panel, #top, .kbar { min-width: 0; max-width: 100%; box-sizing: bo
   .plan-list li{display:flex;gap:6px;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px}
   .plan-list li small{opacity:.55;font-size:11px;flex:1;text-align:end}.plan-list li.off{opacity:.5}
   .plan-list em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px}.plan-list em.ok{color:#7ee28f}.plan-list em.soon{background:rgba(242,193,78,.14);color:#f2c14e}
-  .task.plan-locked{opacity:.55}.task.plan-locked .switch{pointer-events:none}.plan-chip{background:rgba(245,176,65,.15)!important;color:#f5c46b!important}
+  .task.plan-locked,.task.ch-locked{opacity:.55}.task.ch-locked .switch{pointer-events:none}.ch-chip{background:rgba(148,163,184,.18)!important;color:#cbd5e1!important}.task.plan-locked .switch{pointer-events:none}.plan-chip{background:rgba(245,176,65,.15)!important;color:#f5c46b!important}
   .note.warn{color:#f5c46b}
   .kbw-pl{list-style:none;padding:0;margin:8px 0 12px;font-size:13px;opacity:.85}.kbw-pl li::before{content:"✓ ";color:#f2c14e}
   .kbw-was{opacity:.55;font-size:.5em;margin-inline-start:6px}.kbw-bill{text-align:center;opacity:.75;font-size:13px;margin-top:14px}
@@ -4210,6 +4210,39 @@ document.addEventListener("change", e => {
     try { renderWeekOrder(lastStatus && lastStatus.city); } catch (_) {}
   }
 });
+// v343: lock activities whose building does not exist yet at this City Hall level (the bot reads the level)
+const CH_BNAME = { academy: ["البحث العلمي (الأكاديمية)", "Research (Academy)"], blacksmith: ["إنتاج المواد (الحداد)", "Materials (Blacksmith)"],
+  scout_camp: ["الكشافة", "Scout Camp"], shop: ["متجر VIP", "VIP Shop"], alliance_center: ["مركز التحالف", "Alliance Center"],
+  archery_range: ["الرماة", "Archery Range"], stable: ["الفرسان", "Stable"], siege_workshop: ["الحصار", "Siege Workshop"],
+  merchant: ["التاجر الغامض", "Mysterious Merchant"], sunset_canyon: ["وادي الغروب", "Sunset Canyon"], tavern: ["الحانة", "Tavern"], hospital: ["المستشفى", "Hospital"] };
+const CH_UNIT = { archer: ["الرماة", "archers"], cavalry: ["الفرسان", "cavalry"], siege: ["الحصار", "siege"], infantry: ["المشاة", "infantry"] };
+function chLockAll(c) {
+  const k = c && c.ch_locks, en = kbLang() !== "ar", pk = a => a ? (en ? a[1] : a[0]) : "";
+  document.querySelectorAll(".ch-chip").forEach(x => x.remove());
+  document.querySelectorAll(".task.ch-locked").forEach(r => { r.classList.remove("ch-locked"); const i = r.querySelector("input[type=checkbox]"); if (i && !r.classList.contains("plan-locked")) i.disabled = false; });
+  if (!k || !k.level) return;
+  const lv = k.level;
+  Object.entries(k.routines || {}).forEach(([r, b]) => {
+    const inp = document.getElementById("en-" + r); const row = inp && inp.closest(".task"); if (!row) return;
+    row.classList.add("ch-locked"); inp.disabled = true;
+    const nm = row.querySelector(".name");
+    if (nm) nm.insertAdjacentHTML("afterbegin", `<span class="chip ch-chip" title="${L("سيُفتح تلقائياً عند ترقية قاعة المدينة", "Unlocks automatically when the City Hall is upgraded")}">🔒 ${L("غير متوفر في مستوى " + lv + " لقاعة المدينة — ", "Not available at City Hall level " + lv + " — ")}${pk(CH_BNAME[b]) || b}</span>`);
+  });
+  const SECB = { research: "academy", materials: "blacksmith", scout: "scout_camp", alliance: "alliance_center", donate: "alliance_center" };
+  const needSet = new Set(Object.values(k.routines || {}));
+  document.querySelectorAll(".qm-sec[data-sec]").forEach(sec => {
+    const key = sec.dataset.sec, sh = sec.querySelector(".qm-sh");
+    const b = Object.entries(SECB).find(([kk]) => key.indexOf(kk) >= 0);
+    if (b && needSet.has(b[1]) && sh) sh.insertAdjacentHTML("beforeend", `<span class="chip ch-chip">🔒 ${L("غير متوفر في مستوى " + lv + " لقاعة المدينة — ", "Not available at City Hall level " + lv + " — ")}${pk(CH_BNAME[b[1]])}</span>`);
+  });
+  const units = (k.units || []).map(u => pk(CH_UNIT[u]) || u);
+  const trs = document.querySelector('.qm-sec[data-sec="train"] .qm-sh');
+  if (units.length && trs) trs.insertAdjacentHTML("beforeend", `<span class="chip ch-chip">🔒 ${L(units.join(" و") + " غير متوفر في مستوى " + lv, units.join(", ") + " not available at level " + lv)}</span>`);
+  if (units.length) ["train", "train_troops", "queue_manager"].forEach(r => {
+    const inp = document.getElementById("en-" + r); const row = inp && inp.closest(".task"); const nm = row && row.querySelector(".name"); if (!nm) return;
+    nm.insertAdjacentHTML("afterbegin", `<span class="chip ch-chip">🔒 ${L("تدريب " + units.join(" و") + " غير متوفر في مستوى " + lv + " لقاعة المدينة", "Training " + units.join(", ") + " not available at City Hall level " + lv)}</span>`);
+  });
+}
 function renderSubStates(c) {
   const put = (id, txt, ok) => { const e = document.getElementById(id); if (!e) return; e.hidden = !txt; e.textContent = txt || ""; e.classList.toggle("ok", !!ok); };
   const m = String(c.merchant_state || ""), mt = [];
@@ -4638,6 +4671,7 @@ function renderActs() {
         <button type="button" class="info-btn" aria-label="شرح هذا الخيار">❗</button>`;
       row.querySelector("input").addEventListener("change", e => { t.enabled = e.target.checked; row.classList.toggle("on", t.enabled); updateCounts(); });
       try { planLock(row, meta.routine); } catch (_) {}
+      try { if (lastStatus && lastStatus.city) setTimeout(() => chLockAll(lastStatus.city), 0); } catch (_) {}
       row.querySelector(".star").addEventListener("click", e => {
         favs = favs.includes(meta.routine) ? favs.filter(x => x !== meta.routine) : favs.concat(meta.routine);
         e.currentTarget.classList.toggle("on"); try { localStorage.setItem("kingbot-favs", JSON.stringify(favs)); } catch (_) {}
@@ -4937,6 +4971,7 @@ async function refreshStatus(btn) {
     try { renderConduct(s.city); } catch (_) {}
     try { renderSubStates(s.city || {}); } catch (_) {}
     try { renderWeekOrder(s.city || {}); } catch (_) {}
+    try { chLockAll(s.city || {}); } catch (_) {}
     try { checkCharChange(s); checkWatched(s); astTick(s); } catch (_) {}
     try { if (window.glCheck) glCheck(s); } catch (_) {}   // v262 LOGIN-01
     try { if (window.liveUpdate) liveUpdate(s); } catch (_) {}
@@ -6559,7 +6594,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     const t = qmTask(); $q("qm-on").checked = t.enabled !== false;
     g.innerHTML = "";
     SEC.forEach(([key, title]) => {
-      const box = document.createElement("div"); box.className = "qm-sec";
+      const box = document.createElement("div"); box.className = "qm-sec"; box.dataset.sec = key;
       const sh = document.createElement("div"); sh.className = "qm-sh";
       const b = document.createElement("b"); b.textContent = title;
       sh.append(b); box.append(sh);                         // owner: monitor only - no switches here
