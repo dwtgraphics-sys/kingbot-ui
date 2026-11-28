@@ -5511,6 +5511,7 @@ renderAll();
     document.documentElement.lang = l;
     document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
     busy = true; doNode(document.body); busy = false;
+    try { window.dispatchEvent(new Event("kb-lang")); } catch (_) {}   // dynamic texts re-render in the new language
     document.querySelectorAll("#langs button").forEach(b => { b.classList.toggle("on", b.dataset.l === l); const x = LANGS.find(y => y[0] === b.dataset.l); b.querySelector("small").textContent = l === "ar" ? x[2] : (EN[x[0]] || x[1]); });
   }
   const box = document.getElementById("langs");
@@ -6871,6 +6872,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     return out;
   }
   function srProfiles() { const s = S(); return Object.keys((s && s.presets) || {}); }
+  window.addEventListener("kb-lang", () => { try { srDraw(); } catch (_) {} try { ifrDraw(); } catch (_) {} });
   function srDraw() {
     const c = srGet(), box = $id("sr-list"); if (!c || !box) return;
     $id("sr-on").checked = !!c.enabled; $id("sr-off").value = c.offset_max;
@@ -6896,9 +6898,10 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   }
   function srStatus() { const el = $id("sr-st"), u = $id("sr-utc"); if (!el) return; const n = new Date(); u.textContent = fmt(n.getUTCHours() * 60 + n.getUTCMinutes());
     const x = ((ST().city || {}).sched_ranges) || null, c = srGet();
-    if (!c || !c.enabled) { el.textContent = "الجدول متوقف"; return; }
-    if (!x) { el.textContent = "بانتظار البوت (الإصدار 227 أو أحدث)"; return; }
-    el.textContent = (x.state === "run" ? "⚡ يعمل" + (x.range ? " (" + x.range[0] + "–" + x.range[1] + ")" : "") : "🌙 خارج الفترات") + (x.why ? " · " + x.why : "") + (x.next ? " · التالية " + x.next.slice(11) + " UTC" : ""); }
+    if (!c || !c.enabled) { el.textContent = window.L("الجدول متوقف", "Schedule is off"); return; }
+    if (!x) { el.textContent = window.L("بانتظار البوت (الإصدار 227 أو أحدث)", "Waiting for the bot (version 227 or newer)"); return; }
+    const T = window.L;
+    el.textContent = (x.state === "run" ? T("⚡ يعمل", "⚡ Running") + (x.range ? " (" + x.range[0] + "–" + x.range[1] + ")" : "") : T("🌙 خارج الفترات", "🌙 Outside the time ranges")) + (x.why ? " · " + x.why : "") + (x.next ? T(" · التالية ", " · next ") + x.next.slice(11) + " UTC" : ""); }
   function srInit() {
     if (!$id("sr") || $id("sr").dataset.ready) return; $id("sr").dataset.ready = "1";
     $id("sr-on").addEventListener("change", e => { const c = srGet(); if (c) c.enabled = e.target.checked; srStatus(); });
@@ -6943,10 +6946,12 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
       row.querySelector(".sr-x").addEventListener("click", () => { L.splice(i, 1); ifrDraw(); });
       box.appendChild(row);
     });
-    if (!L.length) box.innerHTML = '<p class="note">لا توجد قواعد بعد — اضغط «➕ أضف قاعدة».</p>';
+    if (!L.length) box.innerHTML = '<p class="note">' + window.L("لا توجد قواعد بعد — اضغط «➕ أضف قاعدة».", "No rules yet — press “➕ Add rule”.") + '</p>';
     $id("ifr-add").disabled = L.length >= 20;
     const x = (ST().city || {}).rules, st = $id("ifr-st");
-    st.textContent = x ? "آخر فحص " + String(x.at || "").slice(11, 16) + " UTC · مفعّلة الآن: " + (x.fired && x.fired.length ? x.fired.join("، ") : "لا شيء") : (L.length ? "بانتظار البوت (الإصدار 227 أو أحدث)." : "");
+    const T = window.L;
+    st.textContent = x ? T("آخر فحص ", "Last check ") + String(x.at || "").slice(11, 16) + T(" UTC · مفعّلة الآن: ", " UTC · active now: ") + (x.fired && x.fired.length ? x.fired.join(T("، ", ", ")) : T("لا شيء", "none"))
+                       : (L.length ? T("بانتظار البوت (الإصدار 227 أو أحدث).", "Waiting for the bot (version 227 or newer).") : "");
   }
   function ifrInit() {
     if (!$id("ifr") || $id("ifr").dataset.ready) return; $id("ifr").dataset.ready = "1";
