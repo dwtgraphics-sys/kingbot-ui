@@ -1293,6 +1293,41 @@ html:not([lang=ar]) .panel-head,html:not([lang=ar]) .view .seg{flex-wrap:wrap}
 html:not([lang=ar]) .view{overflow-wrap:break-word}
 html:not([lang=ar]) .view :where(.btn,button,select,input){max-width:100%}
 </style>
+<style id="v377-log-fit">/* v377: Event log + notifications sized for every device - phone, iPad, computer (all languages, Arabic too) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}          /* iPhone was enlarging the log text */
+.panel{grid-template-columns:minmax(0,1fr)}
+.panel>*{min-width:0}
+#v-log .panel-head{flex-wrap:wrap;gap:8px}
+#v-log .panel-head .row{flex-wrap:wrap;gap:8px;min-width:0}
+#v-log .seg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:5px;border-radius:16px;width:100%;max-width:100%;box-sizing:border-box}
+#v-log .seg button{min-width:0;min-height:38px;padding:6px 10px;font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:break-word;hyphens:auto;text-align:center;border-radius:12px}
+#v-log .log-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#v-log .log-tools .btn{margin:0;min-height:38px;padding:7px 14px;font-size:14px}
+#v-log .log-tools select{min-height:34px}
+#v-log [hidden]{display:none!important}
+#v-log .log-tools label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#v-log #b-refresh2{margin:0;min-height:38px;padding:7px 14px}
+pre.log{max-width:100%;box-sizing:border-box;font-size:12.5px;max-height:520px}
+/* phone */
+@media (max-width:600px){
+  #v-log .seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #v-log .seg button{font-size:13px;padding:6px 4px}
+  #v-log .log-tools label{flex:1 1 100%}
+  #v-log .log-tools .btn{flex:1 1 40%;justify-content:center;font-size:13px;padding:7px 10px}
+  pre.log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;line-height:1.5;max-height:60vh;padding:10px}
+}
+/* iPad / tablet */
+@media (min-width:601px) and (max-width:1024px){
+  #v-log .seg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  pre.log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:62vh}
+}
+/* computer */
+@media (min-width:1025px){
+  #v-log .seg{display:flex;flex-wrap:wrap;width:auto}
+  #v-log .seg button{min-height:34px;padding:6px 16px}
+  pre.log{max-height:560px}
+}
+</style>
 </head>
 
 <script>
