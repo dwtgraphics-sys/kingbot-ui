@@ -5047,7 +5047,20 @@ function kbShowCached() {
   const c = kbCacheGet("ctl"); if (c) try { applySettings(c.v); } catch (_) {}
   const st = kbCacheGet("st"); if (st) try { applyStatus(st.v, true); } catch (_) {}
 }
+function kbProfWarn(s) {                // v387: the playing character may follow its own saved profile, not the list below
+  try {
+    const rot = (s && s.city && s.city.rotation) || {}, pn = rot.preset || "", ps = (settings && settings.presets) || {};
+    let el = $("prof-warn"); const g = $("groups"); if (!g) return;
+    if (!el) { el = document.createElement("div"); el.id = "prof-warn"; el.className = "note"; el.style.cssText = "border:1px solid #e0a800;background:rgba(224,168,0,.12);padding:8px 10px;border-radius:8px;margin:6px 0"; g.parentNode.insertBefore(el, g); }
+    if (!pn || !ps[pn]) { el.style.display = "none"; return; }
+    const on = (ps[pn].tasks || []).filter(t => t.enabled).map(t => (ALL.find(a => a.routine === t.routine) || {}).name || t.routine);
+    el.style.display = "";
+    el.innerHTML = "❗ الشخصية الآن <b>" + esc(rot.char || "") + "</b> تلعب بملفها المحفوظ «<b>" + esc(pn) + "</b>» وليس بالأنشطة أدناه. " +
+      "المفعّل فيه: " + esc(on.join(" · ") || "لا شيء") + ". لتغييره: من «ملفاتي» اضغط «تحميل للتعديل» ثم «تحديث من الأنشطة الحالية».";
+  } catch (_) {}
+}
 function applyStatus(s, cached) {
+  try { kbProfWarn(s); } catch (_) {}
   try {
     const age = minutesAgo(s.updated);
     const [label, cls] = age > 7 && s.state !== "stopped" ? ["لا يرد منذ " + Math.round(age) + " دقيقة", "s-bad"] : (STATES[s.state] || ["غير معروف", "s-idle"]);
