@@ -1520,6 +1520,7 @@ window.addEventListener("error", function(e) {
       <span class="kg-pw"><input id="kg-p" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button type="button" class="kg-eye" id="kg-eye" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء">👁</button></span>
       <input id="kg-p2" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password" hidden="">
       <input id="kg-promo" type="text" maxlength="30" placeholder="كود إحالة / خصم (اختياري)" autocomplete="off" hidden="">
+      <input id="kg-code" type="text" inputmode="numeric" maxlength="6" placeholder="كود التأكيد (6 أرقام)" autocomplete="one-time-code" dir="ltr" style="text-align:center;letter-spacing:.4em;font-size:1.25em" hidden="">
       <label class="kg-rem"><input type="checkbox" id="kg-rem" checked=""> تذكرني على هذا الجهاز (5 أيام)</label>
     </div>
     <button class="btn primary" type="submit" id="kg-go"><span class="spin"></span><span id="kg-go-t">دخول</span></button>
@@ -5754,6 +5755,22 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
   const $g = id => document.getElementById(id);
   const gate = $g("kb-gate"), form = $g("kg-form");
   const SESS = "kb_sess", LOCAL = "kb_accounts_local", DOC = "kb/accounts";
+  /* v-mail: email confirmation by code after a new account. Sent with EmailJS (emailjs.com) from the owner's mail.
+     Fill the three ids (they are public ids, not secrets). Template variables: {{to_email}} {{username}} {{code}}.
+     While they are empty the step is skipped, so new customers are never locked out. */
+  const MAILER = { service: "", template: "", key: "" };
+  const mailerOn = () => !!(MAILER.service && MAILER.template && MAILER.key);
+  async function sha(t) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)))); }
+  async function sendCode(a) {
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ service_id: MAILER.service, template_id: MAILER.template, user_id: MAILER.key,
+                             template_params: { to_email: a.email, username: a.u, code } }) });
+    if (!r.ok) throw new Error("mail " + r.status);
+    a.vcode = await sha(a.u + ":" + code); a.vexp = Date.now() + 15 * 60000; a.vtries = 0; a.vsent = Date.now();
+    a.vsends = (a.vsends || []).filter(t => Date.now() - t < 3600000).concat(Date.now());
+  }
+  const needVerify = a => !!a && a.email_verified === false && mailerOn();
   let db = null, store = "local", accounts = { users: [] }, me = null, mode = "login";
   const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } },
                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }, del(k) { try { localStorage.removeItem(k); } catch (_) {} } };
@@ -5791,10 +5808,20 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
 
   function setMode(m) {
     mode = m;
-    const reg = m === "create", em = m === "email", np = m === "newpw", staff = m === "staff";
+    const reg = m === "create", em = m === "email", np = m === "newpw", staff = m === "staff", vf = m === "verify";
+    $g("kg-code").hidden = !vf;
     document.body.classList.toggle("kg-staff", staff);
     document.querySelectorAll(".kg-tabs [data-kgm]").forEach(b => b.classList.toggle("on", b.dataset.kgm === (staff ? "staff" : reg ? "create" : "login")));
-    const tabs = document.querySelector(".kg-tabs"); if (tabs) tabs.hidden = em || np;
+    const tabs = document.querySelector(".kg-tabs"); if (tabs) tabs.hidden = em || np || vf;
+    if (vf) {                                                       // v-mail: confirm the email with the code
+      $g("kg-title").textContent = "تأكيد البريد الإلكتروني";
+      $g("kg-sub").textContent = "أرسلنا كوداً من 6 أرقام إلى " + ((me && me.acc && me.acc.email) || "بريدك") + ". اكتبه هنا لتفعيل حسابك (صالح 15 دقيقة). تفقد أيضاً مجلد الرسائل غير المرغوب فيها (Spam).";
+      ["kg-mail", "kg-u", "kg-p2", "kg-promo"].forEach(i => $g(i).hidden = true); $g("kg-p").parentElement.hidden = true; $g("kg-rem").parentElement.hidden = true;
+      $g("kg-forgot").hidden = true; $g("kg-back").hidden = false; $g("kg-back").textContent = "→ تسجيل الخروج";
+      $g("kg-go-t").textContent = "تأكيد"; const sw = $g("kg-switch"); sw.hidden = false; sw.innerHTML = "لم يصلك الكود؟ <b>إعادة الإرسال</b>";
+      $g("kg-code").value = ""; setTimeout(() => { try { $g("kg-code").focus(); } catch (_) {} }, 300); return;
+    }
+    $g("kg-back").textContent = "→ العودة إلى الرئيسية";
     $g("kg-promo").hidden = !reg; $g("kg-forgot").hidden = reg || em || np; $g("kg-back").hidden = em || np;
     $g("kg-p").parentElement.hidden = em;
     if (np) {                                                       // v262 ADM-06: temporary password from the admin
@@ -5825,6 +5852,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
   function unlock() {
     try { window.kbNotifReset = (me && me.acc && me.acc.notif_reset) || ""; window.kbMeAcc = () => me && me.acc; } catch (_) {}
     if (me && me.acc && me.acc.must_change) { clearTimeout(gate._t); gate.classList.remove("kg-leave"); gate.hidden = false; document.body.classList.add("kb-locked"); setMode("newpw"); setTimeout(() => { try { $g("kg-p").focus(); } catch (_) {} }, 300); return; }
+    if (me && me.acc && needVerify(me.acc)) { clearTimeout(gate._t); gate.classList.remove("kg-leave"); gate.hidden = false; document.body.classList.add("kb-locked"); setMode("verify"); return; }
     if (me && me.acc && !me.acc.email) { clearTimeout(gate._t); gate.classList.remove("kg-leave"); gate.hidden = false; document.body.classList.add("kb-locked"); setMode("email"); $g("kg-mail").value = ""; return; }
     if (!gate.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) { gate.classList.add("kg-leave"); clearTimeout(gate._t); gate._t = setTimeout(() => { gate.hidden = true; gate.classList.remove("kg-leave"); }, 850); }
     else gate.hidden = true;
@@ -5916,6 +5944,21 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
       } finally { btn.disabled = false; }
       return;
     }
+    if (mode === "verify") {
+      const c = ($g("kg-code").value || "").replace(/\D/g, "");
+      if (c.length !== 6) { msg("m-kg", "اكتب الكود المكوّن من 6 أرقام.", "err"); return; }
+      btn.disabled = true;
+      try {
+        await load(); const a = me && find(me.acc.u); if (!a) { logout(true); return; }
+        if (!a.vcode || Date.now() > (a.vexp || 0)) { msg("m-kg", "انتهت صلاحية الكود. اضغط «إعادة الإرسال».", "err"); return; }
+        if ((a.vtries || 0) >= 5) { msg("m-kg", "محاولات كثيرة. اضغط «إعادة الإرسال» لكود جديد.", "err"); return; }
+        if ((await sha(a.u + ":" + c)) !== a.vcode) { a.vtries = (a.vtries || 0) + 1; await save(); await new Promise(r => setTimeout(r, 600)); msg("m-kg", "الكود غير صحيح.", "err"); return; }
+        a.email_verified = true; a.email_verified_at = new Date().toISOString(); delete a.vcode; delete a.vexp; delete a.vtries;
+        if (!(await save())) { msg("m-kg", "تعذّر الحفظ. حاول مرة أخرى.", "err"); return; }
+        me.acc = a; $g("kg-code").value = ""; msg("m-kg", ""); unlock();
+      } finally { btn.disabled = false; }
+      return;
+    }
     if (mode === "email") {
       if (!mailOk) { msg("m-kg", "اكتب بريداً إلكترونياً صحيحاً.", "err"); return; }
       btn.disabled = true;
@@ -5937,6 +5980,10 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
         const salt = newSalt();
         const acc = { u, email: mail, salt, hash: await hashPw(p, salt), role: accounts.users.length ? "user" : "owner", created: new Date().toISOString(), last: new Date().toISOString() };
         const promo = ($g("kg-promo").value || "").trim().slice(0, 30); if (promo) acc.promo = promo;
+        if (acc.role === "user" && mailerOn()) {                   // v-mail: confirm the email before the account is used
+          acc.email_verified = false;
+          try { await sendCode(acc); } catch (err) { msg("m-kg", "تعذّر إرسال كود التأكيد إلى بريدك. تأكد من البريد وحاول مرة أخرى.", "err"); return; }
+        }
         accounts.users.push(acc);
         if (!(await save())) { accounts.users.pop(); msg("m-kg", "تعذّر حفظ الحساب. حاول مرة أخرى.", "err"); return; }
         await startSession(acc, $g("kg-rem").checked);
@@ -5956,7 +6003,18 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     finally { btn.disabled = false; }
   });
 
-  $g("kg-switch").addEventListener("click", () => { setMode(mode === "create" ? "login" : "create"); msg("m-kg", ""); $g("kg-u").focus(); });
+  $g("kg-switch").addEventListener("click", async () => {
+    if (mode === "verify") {                                         // v-mail: resend (1 per minute, 5 per hour)
+      try {
+        await load(); const a = me && find(me.acc.u); if (!a) return;
+        if (a.vsent && Date.now() - a.vsent < 60000) { msg("m-kg", "انتظر دقيقة قبل طلب كود جديد.", "err"); return; }
+        if ((a.vsends || []).filter(t => Date.now() - t < 3600000).length >= 5) { msg("m-kg", "طلبت أكواداً كثيرة. حاول بعد ساعة أو تواصل مع الدعم.", "err"); return; }
+        msg("m-kg", "جارٍ الإرسال…"); await sendCode(a); await save(); me.acc = a; msg("m-kg", "أرسلنا كوداً جديداً ✅", "ok");
+      } catch (_) { msg("m-kg", "تعذّر إرسال الكود. حاول بعد قليل.", "err"); }
+      return;
+    }
+    setMode(mode === "create" ? "login" : "create"); msg("m-kg", ""); $g("kg-u").focus();
+  });
   $g("kbw-out").addEventListener("click", () => logout());
   $g("kbw-check").addEventListener("click", async e => {
     e.currentTarget.disabled = true; msg("m-kbw", "جارٍ التحقق…");
@@ -6131,7 +6189,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
       msg("m-kg", "أنشئ حسابك أولاً، ثم أكمل اختيار الباقة وتأكيد الدفع.", "ok"); }
   }, true);
   document.querySelectorAll(".kg-tabs [data-kgm]").forEach(b => b.addEventListener("click", () => { setMode(b.dataset.kgm); msg("m-kg", ""); }));
-  $g("kg-back").addEventListener("click", () => { if (me) return; showPublic(); });
+  $g("kg-back").addEventListener("click", () => { if (mode === "verify") { logout(); return; } if (me) return; showPublic(); });
   $g("kg-eye").addEventListener("click", () => { const i = $g("kg-p"), on = i.type === "password"; i.type = on ? "text" : "password"; $g("kg-eye").textContent = on ? "🙈" : "👁"; });
 
   // start: show the gate until the account check finishes
