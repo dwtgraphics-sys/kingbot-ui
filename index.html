@@ -3259,8 +3259,8 @@ const OPTS = {
                { k: "daily_cap", type: "num", label: "أقصى عدد انضمامات في اليوم (UTC، 0 = بدون حد)", def: 0, min: 0, max: 200 },
                { k: "only_players", type: "names", label: "انضم فقط لحشود هؤلاء اللاعبين (أسماء مفصولة بفاصلة، فارغ = الجميع)", def: "", ph: "Ahmed, King7" }],
   rally_fort: [{ k: "level", type: "num", label: "مستوى الحصن", def: 10, min: 1, max: 10 },
-  { k: "primary_commander", type: "select", label: "القائد الأساسي", def: "", choices: [["","Auto / Preset"],["Boudica","Boudica"],["Lohar","Lohar"],["Aethelflaed","Aethelflaed"],["Minamoto","Minamoto"],["Cao Cao","Cao Cao"],["Belisarius","Belisarius"],["YSG","YSG"],["Joan of Arc","Joan of Arc"],["Pelagius","Pelagius"],["Baibars","Baibars"]] },
-  { k: "secondary_commander", type: "select", label: "القائد الثانوي", def: "", choices: [["","Auto / Preset"],["Boudica","Boudica"],["Lohar","Lohar"],["Aethelflaed","Aethelflaed"],["Minamoto","Minamoto"],["Cao Cao","Cao Cao"],["Belisarius","Belisarius"],["YSG","YSG"],["Joan of Arc","Joan of Arc"],["Pelagius","Pelagius"],["Baibars","Baibars"]] },
+  { k: "primary_commander", type: "commander", label: "القائد الأساسي (فارغ = خطة القادة)", def: "" },   // v382: same portrait picker as «مهاجمة البرابرة»
+  { k: "secondary_commander", type: "commander", label: "القائد الثانوي", def: "" },
 
                { k: "preset", type: "num", label: "رقم العتاد (الخطة)", def: 1, min: 1, max: 7 },
                { k: "minutes", type: "select", label: "مدة الحشد", def: "5", choices: [["5", "5 دقائق"], ["10", "10 دقائق"], ["30", "30 دقيقة"], ["480", "8 ساعات"]] },
@@ -4052,7 +4052,7 @@ function cmdAvatar(name, size) {
 }
 function cmdButton(obj, key, title) {
   const b = document.createElement("button"); b.type = "button"; b.className = "cmdbtn";
-  const paint = () => { b.innerHTML = ""; const n = document.createElement("span"); n.className = "nm" + (obj[key] ? "" : " empty"); n.textContent = obj[key] || "اختر القائد…"; b.append(cmdFace(obj[key] || ""), n); };
+  const paint = () => { b.innerHTML = ""; const n = document.createElement("span"); n.className = "nm" + (obj[key] ? "" : " empty"); const v = obj[key] ? (cmdName(obj[key]) || obj[key]) : ""; n.textContent = v || "اختر القائد…"; b.append(cmdFace(v), n); };   // v382: old short names (YSG) show the full name + picture
   paint();
   b.addEventListener("click", () => openCmdPicker(title, obj[key] || "", v => { obj[key] = v; paint(); }));
   return b;
