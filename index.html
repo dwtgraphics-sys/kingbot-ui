@@ -1385,13 +1385,16 @@ window.addEventListener("error", function(e) {
 #kb-splash .ks-box{position:relative;width:min(78vw,420px);text-align:center;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:#f3d98b;text-shadow:0 2px 8px #000}
 #kb-splash .ks-bar{height:12px;border-radius:99px;background:rgba(10,7,3,.75);border:1px solid rgba(243,194,74,.55);box-shadow:0 0 18px rgba(0,0,0,.7),inset 0 1px 3px #000;overflow:hidden}
 #kb-splash .ks-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#a86a12,#f3c24a 60%,#fff2a8);box-shadow:0 0 12px rgba(243,194,74,.8);transition:width .25s linear}
+#kb-splash .ks-hero{display:block;width:min(34vw,150px);height:auto;margin:0 auto -6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7));animation:ks-hop 2.4s ease-in-out infinite}
+@keyframes ks-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){#kb-splash .ks-hero{animation:none}}
 #kb-splash .ks-txt{margin-top:10px;font-size:14px;font-weight:600;letter-spacing:.2px}
 #kb-splash .ks-pct{font-variant-numeric:tabular-nums;margin-inline-start:6px}
 </style>
 <div id="kb-splash" aria-busy="true" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <video muted playsinline autoplay loop preload="auto"></video>
   <div class="ks-shade"></div>
-  <div class="ks-box"><div class="ks-bar"><div class="ks-fill"></div></div><div class="ks-txt"><span class="ks-msg">جاري تحميل لوحة التحكم…</span><span class="ks-pct">0%</span></div></div>
+  <div class="ks-box"><img class="ks-hero" alt="" decoding="async" src="https://d8j0ntlcm91z4.cloudfront.net/user_3Lsz22EJ6I3MKy4i3JgVt5RmX1D/hf_20261130_203630_8afa19f2-c8e4-49c2-845a-742f794b9d84.gif" onerror="this.remove()"><div class="ks-bar"><div class="ks-fill"></div></div><div class="ks-txt"><span class="ks-msg">جاري تحميل لوحة التحكم…</span><span class="ks-pct">0%</span></div></div>
 </div>
 <script>
 /* kb-splash: the bar follows what really loads -
