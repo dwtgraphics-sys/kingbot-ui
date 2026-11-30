@@ -5241,6 +5241,7 @@ window.sendSettings = async function sendSettings(extra, msgId, btn) {
   const order = ALL.map(a => a.routine);
   const tasks = settings.tasks.slice().sort((a, b) => order.indexOf(a.routine) - order.indexOf(b.routine));
   const body = Object.assign({ sent_at: new Date().toISOString(), shot_request: lastShotRequest }, settings, { tasks }, extra || {});
+  if (body.action_request && !body.action_request.sid) { try { body.action_request = Object.assign({}, body.action_request, { sid: curServer().id }); } catch (_) {} }   // v427: the bot runs an order only on its own server
   if (btn) btn.disabled = true; setMsg(msgId, "جارٍ الإرسال…");
   try {
     await call("create_file", { title: `control_${stamp()}.json`, parentId: CONTROL_FOLDER, textContent: JSON.stringify(body, null, 1), contentMimeType: "application/json", disableConversionToGoogleType: true });
@@ -7932,7 +7933,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
       else if (a === "run_now") await writeControl(sv, { run_now: id, running: true }, "run now");
       else if (a === "probe") await writeControl(sv, { probe_request: id }, "probe");
       else if (a === "shot") await writeControl(sv, { shot_request: id }, "screenshot");
-      else await writeControl(sv, { action_request: { id, do: a } }, a);
+      else await writeControl(sv, { action_request: { id, do: a, sid: sv.id } }, a);
       setMsg("m-adm", `✅ أُرسل «${b.textContent.trim()}» إلى ${sv.name || sid} — تظهر النتيجة في «آخر أمر» خلال دقيقة أو اثنتين.`, "ok");
       setTimeout(load, 60e3);
     } catch (err) { setMsg("m-adm", "تعذّر الإرسال: " + (err.message || err), "err"); }
