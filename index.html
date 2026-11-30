@@ -8175,4 +8175,52 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   };
 })();
 </script>
+<script>
+/* ---------- idea 6: upgrade advisor - City Hall 1 -> 25, research order, crystal research order ---------- */
+(function kbAdvisor() {
+  const CH = { 2: [], 3: [], 4: [["الجدار", 3]], 5: [["الجدار", 4], ["المستشفى", 4]], 6: [["الجدار", 5], ["معسكر الكشافة", 5]], 7: [["الجدار", 6], ["المخزن", 6]],
+    8: [["الجدار", 7], ["الثكنات", 7]], 9: [["الجدار", 8], ["مركز التحالف", 8]], 10: [["الجدار", 9], ["الأكاديمية", 9]], 11: [["الجدار", 10], ["المستشفى", 10]],
+    12: [["الجدار", 11], ["المخزن", 11]], 13: [["الجدار", 12], ["ميدان الرماية", 12]], 14: [["الجدار", 13], ["مركز التحالف", 13], ["مركز التجارة", 13]],
+    15: [["الجدار", 14], ["معسكر الكشافة", 14]], 16: [["الجدار", 15], ["الأكاديمية", 15]], 17: [["الجدار", 16], ["المستشفى", 16]], 18: [["الجدار", 17], ["المخزن", 17]],
+    19: [["الجدار", 18], ["الإسطبل", 18]], 20: [["الجدار", 19], ["مركز التحالف", 19]], 21: [["الجدار", 20], ["الأكاديمية", 20]], 22: [["الجدار", 21], ["المستشفى", 21]],
+    23: [["الجدار", 22], ["المخزن", 22]], 24: [["الجدار", 23], ["ورشة الحصار", 23]], 25: [["الجدار", 24], ["مركز التجارة", 24], ["مخطط المعلم (Master's Blueprint)", 1]] };
+  const GAIN = { 5: "المسيرة الثانية", 8: "أبحاث المستوى الثاني من القوات", 11: "المسيرة الثالثة", 16: "أبحاث المستوى الثالث", 17: "المسيرة الرابعة وسعة 64,000 جندي",
+    21: "أبحاث المستوى الرابع", 22: "المسيرة الخامسة وسعة 110,000 جندي", 25: "أعلى مستوى وطريق قوات المستوى الخامس" };
+  const ECON = ["Masonry — البناء أسرع 15% (أول بحث تكمله)", "Writing — الكتابة", "Engineering — الهندسة", "Mathematics — البحث أسرع 15%",
+    "بعدها: أبحاث سرعة الجمع وسعة الحمل (لحساب المزرعة: كل الأبحاث الاقتصادية)"];
+  const MIL = ["قوات المستوى الثالث (T3)", "أكمل الأبحاث العسكرية المفتوحة قبل Camouflage", "قوات المستوى الرابع: مشاة وفرسان ورماة (أجّل حصار T4)",
+    "Combat Tactics + Defensive Formation + Herbal Medicine حتى النهاية", "فرع نوع قواتك الأساسي (رماة أو فرسان أو مشاة)", "قوات المستوى الخامس (T5)"];
+  const CRY = ["الأيام 1–10: لا أبحاث كريستال بعد — ارفع منجم الكريستال إلى المستوى 15 أولاً", "الأيام 10–20: خط Fundamentals: سرعة إنتاج الكريستال ثم عائد Kahar's Bone (قبل استعمال عناصر Kahar's Bone)",
+    "بعد اليوم 20: الخط العسكري — فرع الخبير لنوع قواتك الأساسي (Infantry / Cavalry / Archer Expert)", "لا توزّع الخط العسكري على أكثر من نوع قوات إلا إذا كان دخل الكريستال في أقصاه"];
+  const RULES = ["الجدار مطلوب لكل ترقية لقاعة المدينة — رقِّه آخر شيء قبل القاعة مباشرة", "ابقِ مستشفى واحداً بمستوى القاعة والباقي حتى 3 مستويات أقل",
+    "الأكاديمية أعلى ما يمكن (لا بحث أثناء ترقيتها — استعمل التسريع)", "مركز التحالف مبكراً في كل مستوى (مساعدات أكثر = بناء أسرع)",
+    "المزارع والمناجم: واحد فقط من كل نوع إلى الحد، لا تصرف التسريعات عليها", "مركز التجارة: توقف عند 13 حتى تحتاجه للمستوى 25 (يحتاج 24)"];
+  const li = a => "<ol style='margin:6px 0;padding-inline-start:20px'>" + a.map(x => `<li>${x}</li>`).join("") + "</ol>";
+  function draw() {
+    const home = document.getElementById("v-home"); if (!home) return;
+    let box = document.getElementById("adv-pn");
+    if (!box) { box = document.createElement("section"); box.className = "panel"; box.id = "adv-pn"; home.appendChild(box); }
+    let st = null; try { st = (typeof lastStatus !== "undefined") ? lastStatus : null; } catch (_) {}
+    const lvl = +((((st || {}).city || {}).ch_locks || {}).level || 0);
+    let now = "";
+    if (lvl >= 25) now = "<p>🏆 قاعة المدينة في المستوى 25 — ركّز الآن على الأكاديمية والقلعة لقوات المستوى الخامس.</p>";
+    else if (lvl >= 1) {
+      const nx = lvl + 1, req = CH[nx] || [];
+      now = `<p>مستواك الآن: <b>${lvl}</b> — الترقية التالية إلى <b>${nx}</b> تحتاج: ${req.length ? req.map(([n, l]) => `<b>${n} ${l}</b>`).join(" و") : "لا مبانٍ إضافية"}${GAIN[nx] ? ` · تفتح: ${GAIN[nx]}` : ""}</p>`;
+      const ahead = Object.keys(GAIN).map(Number).filter(k => k > lvl).slice(0, 2);
+      if (ahead.length) now += `<p class="note">القادم المهم: ${ahead.map(k => `المستوى ${k}: ${GAIN[k]}`).join(" · ")}</p>`;
+    } else now = '<p class="note">يظهر مستواك وخطوتك التالية بعد أن يقرأ البوت مستوى قاعة المدينة.</p>';
+    const table = Object.entries(CH).map(([k, v]) => `<tr><td>${k}</td><td>${v.length ? v.map(([n, l]) => n + " " + l).join("، ") : "—"}</td><td>${GAIN[k] || ""}</td></tr>`).join("");
+    box.innerHTML = `<div class="panel-head"><h2>📈 مستشار الترقية</h2></div>${now}
+      <details><summary><b>🏰 أسرع طريق من قاعة المدينة 1 إلى 25</b></summary>${li(RULES)}
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>المستوى</th><th>المطلوب</th><th>يفتح</th></tr>${table}</table></div></details>
+      <details><summary><b>📚 أفضل ترتيب للأبحاث</b></summary><p class="note">اقتصادي أولاً:</p>${li(ECON)}<p class="note">ثم العسكري:</p>${li(MIL)}</details>
+      <details><summary><b>💎 أفضل ترتيب لأبحاث الكريستال (موسم الغزو)</b></summary>${li(CRY)}</details>
+      <p class="note" style="margin-top:6px">المصادر: AllClash، Heaven Guardian، Packsify — قد تتغير بعض الأرقام مع تحديثات اللعبة.</p>`;
+  }
+  let last = -1;
+  setInterval(() => { try { const l = +((((typeof lastStatus !== "undefined" && lastStatus) || {}).city || {}).ch_locks || {}).level || 0; if (l !== last || !document.getElementById("adv-pn")) { last = l; draw(); } } catch (_) {} }, 4000);
+  setTimeout(draw, 1500);
+})();
+</script>
 </body></html>
