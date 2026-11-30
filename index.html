@@ -5993,7 +5993,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
   /* v-mail: email confirmation by code after a new account. Sent with EmailJS (emailjs.com) from the owner's mail.
      Fill the three ids (they are public ids, not secrets). Template variables: {{to_email}} {{username}} {{code}}.
      While they are empty the step is skipped, so new customers are never locked out. */
-  const MAILER = { service: "service_d8vsfhp", template: "template_fbbinhr", key: "w4qsLy-wiVhUPx2dg" };   // v425: owner's EmailJS (public ids)
+  const MAILER = { service: "service_uipervn", template: "template_fbbinhr", key: "w4qsLy-wiVhUPx2dg" };   // v425: owner's EmailJS (public ids)
   const mailerOn = () => !!(MAILER.service && MAILER.template && MAILER.key);
   async function sha(t) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)))); }
   async function sendCode(a) {
