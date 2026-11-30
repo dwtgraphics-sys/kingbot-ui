@@ -1864,6 +1864,10 @@ window.addEventListener("error", function(e) {
         <div id="brain-list"><p class="note">تظهر هنا أعطال كل السيرفرات بعد أن يرفعها البوت (v277+).</p></div>
         <div class="msg" id="m-brain"></div>
       </section>
+      <section class="panel" id="adm-alerts"><div class="panel-head"><h2>🔔 التنبيهات الذكية <button type="button" class="info-btn" data-help-inline="adm-al-help" aria-label="شرح">❗</button></h2></div>
+        <p class="note" id="adm-al-help" hidden>لا يظهر هنا كل خطأ — فقط ما يستحق انتباهك: خطأ <b>تكرر مرتين أو أكثر</b>، بوت متوقف عن العمل أكثر من 30 دقيقة، أو سيرفر لا يرسل حالته. وعند تكرار الخطأ يرسل البوت إيميلاً إلى <b>kingbot.rok@gmail.com</b> (مرة لكل خطأ كل 6 ساعات، و12 رسالة يومياً كحد أقصى). لتفعيل الإيميل على سيرفر: أضف في ملف <code>local_config.json</code> عليه <code>"MAIL_FROM": "kingbot.rok@gmail.com"</code> و <code>"MAIL_APP_PASSWORD": "كلمة مرور التطبيق"</code> (من حساب Google ← الأمان ← كلمات مرور التطبيقات).</p>
+        <div id="adm-al-list"><p class="note">تظهر بعد تحديث صفحة المسؤولين.</p></div>
+      </section>
       <section class="panel adm-dlg" id="adm-dlg" hidden><div class="panel-head"><h2 id="adm-dlg-h">بطاقة الاشتراك</h2></div>
         <div class="mc-row crc-in">
           <label>اسم العميل <input type="text" id="adm-c-name" dir="auto"></label>
@@ -4688,10 +4692,23 @@ window.kbPassDialog = kbPassDialog;
 })();
 const GH_OWNER = "dwtgraphics-sys";
 const GH_REPO = "kingbot-syn";
-function getGhToken() {
-  try { return (localStorage.getItem("kb_gh_token") || "").trim(); } catch (_) { return ""; }
+function getGhToken(path) {
+  try {
+    const m = /^(?:servers|history)\/([^/]+)\//.exec(String(path || ""));      // v-tok: a token saved for that server first
+    const per = m ? (localStorage.getItem("kb_gh_tok:" + m[1]) || "").trim() : "";
+    return per || (localStorage.getItem("kb_gh_token") || "").trim();
+  } catch (_) { return ""; }
 }
+(function kbTokLink() {                                     // v-tok: a token handed over by the admin as a one-time link
+  try { const m = /[#&]kbtok=([^&]+)/.exec(location.hash || ""); if (!m) return;
+    localStorage.setItem("kb_gh_token", decodeURIComponent(m[1]).trim());
+    history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+})();
 function promptGhToken() {
+  if (!(window.kbIsOwner && window.kbIsOwner())) {          // v-tok: tokens are managed on the admin page only
+    try { setMsg("m-status", L("الربط يديره المسؤول — اطلب منه رابط التفعيل.", "The connection is managed by the admin - ask for the activation link."), "err"); } catch (_) {}
+    return;
+  }
   const cur = getGhToken();
   const t = prompt("\u0623\u062f\u062e\u0644 \u0631\u0645\u0632 GitHub Token \u0627\u0644\u062e\u0627\u0635 \u0628\u0645\u0633\u062a\u0648\u062f\u0639 kingbot-syn (\u064a\u0628\u062f\u0623 \u0628\u0640 ghp_):", cur);
   if (t !== null) {
@@ -4700,7 +4717,7 @@ function promptGhToken() {
   }
 }
 async function ghApi(path, method = "GET", body = null) {
-  const tok = getGhToken();
+  const tok = getGhToken(path);
   if (!tok) throw new Error("\u064a\u0631\u062c\u0649 \u0625\u062f\u062e\u0627\u0644 \u0631\u0645\u0632 GitHub Token \u0623\u0648\u0644\u0627\u064b \u0645\u0646 \u0632\u0631 \u0627\u0644\u0631\u0628\u0637 \u0623\u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062d\u0629");
   const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}` + (method === "GET" ? `?t=${Date.now()}` : "");
   const headers = {
@@ -7738,9 +7755,11 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
         try { r.control = await ghGetJson(sv.control); } catch (_) {}
         if (!sv.legacy) try { r.info = await ghGetJson(`servers/${sv.id}/server.json`); } catch (_) {}
         try { r.brain = await ghGetJson(brainDir(sv) + "/brain.json"); } catch (_) {}     // BRAIN-01
+        try { r.daily = await ghGetJson(`history/${sv.id}/daily_stats.json`); } catch (_) {}   // daily report
         out[sv.id] = r;
       }));
       DATA = out; latest = Date.now(); draw(); try { drawBrain(); } catch (e) { console.warn(e); }
+      try { window.kbAdmAfter && window.kbAdmAfter(out); } catch (e) { console.warn(e); }
     } finally { busy = false; $("adm-refresh") && $("adm-refresh").classList.remove("loading"); }
   }
   function draw() {
@@ -7767,6 +7786,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
           <div><small>آخر أمر</small><b>${lc ? esc(lc.do || lc.kind) + " · " + esc(lc.status) : "—"}</b></div>
           <div><small>${L("التحكم", "Control")}</small><b>${r.control ? (run ? L("▶️ مفعّل", "▶️ On") : L("⏸️ موقوف", "⏸️ Paused")) : "—"}</b></div>
         </div>
+        ${window.kbAdmExtra ? window.kbAdmExtra(r) : ""}
         <div class="adm-btns">
           <button type="button" class="btn" data-a="switch">↪️ تحكم بهذا السيرفر</button>
           <button type="button" class="btn" data-a="${run ? "stop" : "start"}">${run ? "⏸️ إيقاف" : "▶️ تشغيل"}</button>
@@ -7994,6 +8014,125 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   new MutationObserver(ms => { for (const m of ms) { if (m.type === "childList") m.addedNodes.forEach(n => q.add(n.nodeType === 1 ? n : n.parentElement)); else if (m.target) q.add(m.target.parentElement); }
     clearTimeout(t); t = setTimeout(() => { q.forEach(n => n && n.isConnected && (n.__ki = 0, scan(n.closest(SEL) || n))); q = new Set(); }, 60); })
     .observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+<style id="adm-extra-css">
+.adm-x{margin:10px 0 4px;display:grid;gap:8px}
+.adm-x details{border:1px solid #ffffff16;border-radius:12px;background:#0000002a;padding:8px 12px}
+.adm-x summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-x summary::-webkit-details-marker{display:none}
+.adm-x .hdot{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+.adm-x .g{color:#3ddc84;background:#3ddc84}.adm-x .y{color:#ffc53d;background:#ffc53d}.adm-x .r{color:#ff5a5a;background:#ff5a5a}
+.adm-x .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
+.adm-x .kv div{background:#ffffff08;border-radius:8px;padding:6px 8px}.adm-x .kv small{display:block;opacity:.7;font-size:11px}
+.adm-x .tok{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.adm-x .tok input{flex:1;min-width:180px;direction:ltr}
+.adm-x .why{font-size:12px;opacity:.85;margin-top:6px}
+.al-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:#ffffff08;margin:6px 0}
+.al-row b{display:block}.al-row small{opacity:.75}
+</style>
+<script>
+/* ---------- admin extras: health (8), daily report (3), token box (7), smart alerts (9) - admin page only ---------- */
+(function kbAdmExtras() {
+  const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = n => n == null ? "—" : Number(n) >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Number(n) >= 1e4 ? Math.round(n / 1e3) + "K" : Number(n).toLocaleString("en");
+  const ago = t => { const d = Date.parse(t || ""); if (!d) return "—"; const m = Math.round((Date.now() - d) / 60000); return m < 1 ? "الآن" : m < 60 ? m + " د" : m < 1440 ? Math.round(m / 60) + " س" : Math.round(m / 1440) + " يوم"; };
+  const tokKey = sid => "kb_gh_tok:" + sid;
+  const getTok = sid => { try { return localStorage.getItem(tokKey(sid)) || ""; } catch (_) { return ""; } };
+  function health(r) {
+    const s = r.status || {}, p = s.perf || {}, why = [];
+    const upd = Date.parse(s.updated || ""), age = upd ? (Date.now() - upd) / 60000 : 1e9;
+    let lvl = "g";
+    if (!s.version) { lvl = "r"; why.push("لم يرسل حالته بعد"); }
+    else if (age > 30) { lvl = "r"; why.push("لا يرسل حالته منذ " + ago(s.updated)); }
+    else if (age > 10) { lvl = "y"; why.push("آخر حالة قبل " + ago(s.updated)); }
+    const st = (s.health && s.health.state) || s.state;
+    if (st === "error" || st === "crashed") { lvl = "r"; why.push("حالة: خطأ"); }
+    const inc = Object.values((r.brain && r.brain.incidents) || {}).filter(i => i.status === "open");
+    const recent = inc.filter(i => Date.now() - Date.parse(i.last || "") < 3 * 3600e3 && i.kind !== "warn");
+    if (recent.some(i => i.kind === "stuck")) { lvl = "r"; why.push("تعليق خلال آخر 3 ساعات"); }
+    else if (recent.length) { if (lvl === "g") lvl = "y"; why.push(recent.length + " خطأ مفتوح خلال آخر 3 ساعات"); }
+    if (p.search_ms > 300) { if (lvl === "g") lvl = "y"; why.push("البحث عن الصور بطيء (" + p.search_ms + " ms)"); }
+    if (s.conduct_stop) { lvl = "r"; why.push("متوقف بسبب نقاط السلوك"); }
+    return { lvl, why, p, s, age };
+  }
+  function daily(r) {
+    const d = r.daily && r.daily.days; if (!d) return "";
+    const ks = Object.keys(d).sort(); if (!ks.length) return "";
+    const day = (k, title) => { const x = d[k] || {}; const fails = Object.keys(x).filter(n => n.startsWith("fail_")).sort((a, b) => x[b] - x[a]).slice(0, 4);
+      const ok = x.tasks_ok, bad = x.tasks_fail;
+      return `<div class="kv"><div><small>${title}</small><b>${E(k)}</b></div>
+        <div><small>🌾 طعام</small><b>${num(x.food)}</b></div><div><small>🪵 خشب</small><b>${num(x.wood)}</b></div>
+        <div><small>🪨 حجر</small><b>${num(x.stone)}</b></div><div><small>🪙 ذهب</small><b>${num(x.gold)}</b></div>
+        <div><small>💎 جواهر</small><b>${num(x.gems)}</b></div>
+        <div><small>✅ مهام نجحت</small><b>${ok == null ? "—" : ok}</b></div><div><small>❌ مهام فشلت</small><b>${bad == null ? "—" : bad}</b></div>
+        <div><small>⚖️ نقاط السلوك</small><b>${x.conduct == null ? "—" : x.conduct}</b></div>
+        <div><small>⏱️ وقت العمل</small><b>${x.active_min != null ? Math.round(x.active_min) + " د" : "—"}</b></div>
+        <div><small>🔄 إعادة تشغيل</small><b>${x.restarts == null ? "—" : x.restarts}</b></div></div>
+        ${fails.length ? `<div class="why">أكثر ما فشل: ${fails.map(f => E(f.slice(5)) + " ×" + x[f]).join(" · ")}</div>` : ""}`; };
+    const today = ks[ks.length - 1], yest = ks.length > 1 ? ks[ks.length - 2] : null;
+    return `<details><summary>📊 التقرير اليومي</summary>${yest ? day(yest, "أمس") : ""}${day(today, "اليوم حتى الآن")}
+      <div class="why">يحدّثه البوت كل ساعة. «مهام نجحت/فشلت» و«نقاط السلوك» تظهر من نسخة v410 فما بعد.</div></details>`;
+  }
+  window.kbAdmExtra = function (r) {
+    try {
+      const h = health(r), p = h.p, s = h.s, sid = r.sv.id, has = !!getTok(sid);
+      const word = { g: "سليم", y: "يحتاج انتباه", r: "مشكلة" }[h.lvl];
+      return `<div class="adm-x">
+        <details><summary><span class="hdot ${h.lvl}"></span> صحة السيرفر: ${word}</summary>
+          <div class="kv"><div><small>سرعة البحث عن صورة</small><b>${p.search_ms != null ? p.search_ms + " ms" : "—"}</b></div>
+            <div><small>معالج البوت نفسه</small><b>${p.bot_cpu != null ? p.bot_cpu + "%" : "—"}</b></div>
+            <div><small>آخر حالة وصلت</small><b>${ago(s.updated)}</b></div>
+            <div><small>آخر خطأ</small><b>${E((s.last_error && (s.last_error.msg || s.last_error)) || "لا يوجد").slice(0, 60)}</b></div>
+            <div><small>الإيميل عند تكرار الخطأ</small><b>${p.mail ? (p.mail.configured ? "مفعّل ✅" : "غير مفعّل") : "—"}</b></div>
+            <div><small>نشر التحديثات</small><b>${sid === "vps-01-main" ? "سيرفر التجربة (أولاً)" : "بعد 20 د من التجربة"}</b></div></div>
+          ${h.why.length ? `<div class="why">السبب: ${h.why.map(E).join(" · ")}</div>` : ""}</details>
+        ${daily(r)}
+        <details><summary>🔑 رمز GitHub لهذا السيرفر ${has ? "✅ محفوظ" : ""}</summary>
+          <div class="tok"><input type="password" autocomplete="off" placeholder="ghp_… أو github_pat_…" data-tok-in="${E(sid)}">
+            <button type="button" class="btn" data-tok-save="${E(sid)}">💾 حفظ</button>
+            ${has ? `<button type="button" class="btn" data-tok-link="${E(sid)}">🔗 نسخ رابط تفعيل للعميل</button><button type="button" class="btn ghost" data-tok-del="${E(sid)}">🗑️ حذف</button>` : ""}</div>
+          <div class="why">يُحفظ على هذا الجهاز فقط ويُستعمل لقراءة وكتابة ملفات هذا السيرفر. «رابط التفعيل» يفتح اللوحة على جهاز العميل ويحفظ الرمز عنده مرة واحدة ثم يُمسح من الرابط — أرسله له بشكل خاص.</div>
+        </details></div>`;
+    } catch (e) { console.warn(e); return ""; }
+  };
+  document.addEventListener("click", async e => {
+    const t = e.target.closest("[data-tok-save],[data-tok-del],[data-tok-link]"); if (!t) return;
+    const sid = t.dataset.tokSave || t.dataset.tokDel || t.dataset.tokLink;
+    const msg = (m, k) => { try { setMsg("m-adm", m, k); } catch (_) {} };
+    if (t.dataset.tokSave) {
+      const v = (document.querySelector(`[data-tok-in="${CSS.escape(sid)}"]`) || {}).value || "";
+      if (!/^(ghp_|github_pat_)[A-Za-z0-9_]{20,}$/.test(v.trim())) { msg("الرمز غير صحيح — يبدأ بـ ghp_ أو github_pat_", "err"); return; }
+      try { localStorage.setItem(tokKey(sid), v.trim()); if (!localStorage.getItem("kb_gh_token")) localStorage.setItem("kb_gh_token", v.trim()); } catch (_) {}
+      msg("✅ حُفظ رمز " + sid, "ok");
+    } else if (t.dataset.tokDel) {
+      try { localStorage.removeItem(tokKey(sid)); } catch (_) {}
+      msg("حُذف رمز " + sid + " من هذا الجهاز", "ok");
+    } else {
+      const link = location.origin + location.pathname + "#kbtok=" + encodeURIComponent(getTok(sid));
+      try { await navigator.clipboard.writeText(link); msg("📋 نُسخ رابط التفعيل لـ " + sid + " — أرسله للعميل بشكل خاص", "ok"); } catch (_) { prompt("انسخ الرابط:", link); }
+      return;
+    }
+    const b = document.getElementById("adm-refresh"); if (b) b.click();
+  });
+  window.kbAdmAfter = function (data) {
+    const box = document.getElementById("adm-al-list"); if (!box) return;
+    const rows = [];
+    Object.values(data || {}).forEach(r => {
+      const h = health(r), name = (window.srvName ? srvName(r.sv) : r.sv.id) || r.sv.id;
+      if (h.age > 30 && r.status) rows.push({ lvl: "r", t: Date.now(), title: name + ": لا يرسل حالته", sub: "آخر حالة قبل " + ago(r.status.updated) });
+      Object.values((r.brain && r.brain.incidents) || {}).forEach(i => {
+        if (i.status !== "open" || i.kind === "warn" || i.kind === "known") return;
+        const fresh = Date.now() - Date.parse(i.last || "") < 24 * 3600e3;
+        if (!fresh) return;
+        if ((i.count || 0) >= 2 || i.kind === "stuck") rows.push({ lvl: i.kind === "stuck" ? "r" : "y", t: Date.parse(i.last || ""),
+          title: `${name}: ${({ error: "خطأ", fail: "فشل", stuck: "تعليق" })[i.kind] || i.kind} متكرر ×${i.count} — ${i.task || "-"}`, sub: (i.msg || "").slice(0, 140) + " · آخر مرة قبل " + ago(i.last) });
+      });
+    });
+    rows.sort((a, b) => (a.lvl === b.lvl ? b.t - a.t : a.lvl === "r" ? -1 : 1));
+    box.innerHTML = rows.length ? rows.slice(0, 30).map(x => `<div class="al-row"><span class="hdot ${x.lvl}" style="width:12px;height:12px;border-radius:50%;flex:0 0 auto;margin-top:4px;background:${x.lvl === "r" ? "#ff5a5a" : "#ffc53d"}"></span><div><b>${E(x.title)}</b><small>${E(x.sub)}</small></div></div>`).join("")
+      : '<p class="note">✅ لا شيء يستحق الانتباه الآن — لا أخطاء متكررة خلال آخر 24 ساعة.</p>';
+  };
+  document.addEventListener("click", e => { const b = e.target.closest("[data-help-inline]"); if (!b) return; const n = document.getElementById(b.dataset.helpInline); if (n) n.hidden = !n.hidden; });
 })();
 </script>
 </body></html>
