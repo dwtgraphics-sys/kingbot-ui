@@ -8055,7 +8055,8 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     const d = document.createElement("div"); d.id = "kb-evtoday";
     d.innerHTML = '<span>📅 <span>يبدأ اليوم:</span></span> <b dir="ltr">' + t.map(o => esc(o.e.n) + (o.troop ? " (" + esc(o.troop) + ")" : "")).join(" · ") + '</b> <a href="#" data-go="v-tool-events">التفاصيل في تقويم الأحداث ←</a><button type="button" aria-label="إغلاق">✕</button>';
     d.querySelector("button").addEventListener("click", () => { LS.set(k, String(day0(Date.now()))); d.remove(); });
-    h.insertBefore(d, h.firstChild);
+    d.querySelector("a").addEventListener("click", e => { e.preventDefault(); try { showView("v-tool-events"); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {} });
+    const host = h.parentElement, first = host.querySelector(":scope > .view") || host.firstChild; host.insertBefore(d, first);   // above every page, under the header
   }
   setTimeout(() => { try { evToday(); } catch (_) {} }, 1500);
   if (/^#(events|tool-events)$/.test(location.hash || "")) [400, 2500, 5000].forEach(ms => setTimeout(() => { try { const v = document.getElementById("v-tool-events"); if (v && !v.classList.contains("show") && !document.body.classList.contains("kb-locked")) showView("v-tool-events"); } catch (_) {} }, ms));
