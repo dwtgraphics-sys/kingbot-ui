@@ -1213,7 +1213,10 @@ main, .view, .panel, #top, .kbar { min-width: 0; max-width: 100%; box-sizing: bo
   .kg-back{background:none;border:0;color:inherit;font:inherit;font-size:13px;opacity:.75;cursor:pointer}.kg-back:hover{opacity:1}
   body.kg-staff .kg-box{border-color:rgba(122,160,255,.55)}
   .kbw-auth{display:none;gap:6px;align-items:center}
-  body.kbw-public .kbw-auth{display:flex} body.kbw-public .kbw-hi, body.kbw-public .kbw-out, body.kbw-public .kbw-next{display:none}
+  body.kbw-public .kbw-auth{display:flex}
+  body:not(.kbw-public) #kb-welcome [data-auth]{display:none}  /* fix: a signed-in customer is never sent back to "create account" */
+  .kbw-meok{display:none;margin:14px auto 0;max-width:620px;padding:12px 16px;border-radius:14px;background:rgba(46,160,67,.16);border:1px solid rgba(46,160,67,.5);font-size:14px;line-height:1.6}
+  body:not(.kbw-public) .kbw-meok{display:block} body.kbw-public .kbw-cta-me{display:none} body.kbw-public .kbw-hi, body.kbw-public .kbw-out, body.kbw-public .kbw-next{display:none}
   .kbw-auth .kbw-btn{padding:8px 14px;font-size:13px}
   @media (max-width:520px){.kbw-auth .kbw-btn{padding:7px 10px;font-size:12px}
     /* the language switch stays on phones: a round globe button, the native list opens on tap */
@@ -1486,7 +1489,8 @@ window.addEventListener("error", function(e) {
       <span class="kbw-tag rv"><i></i>KINGSBOT PLATFORM · أتمتة وإدارة Rise of Kingdoms</span>
       <h1><span class="ln"><span>مملكتك تعمل</span></span> <span class="ln"><em>24 ساعة</em></span><br><span class="ln"><span>وأنت مرتاح</span></span></h1>
       <p class="rv" style="--d:.5s">Kingbot يلعب بدلاً عنك: يجمع الموارد والجواهر، يحشد على البرابرة، يساعد التحالف، ويرسل لك كل شيء على تيليجرام — بدون أن يصرف جوهرة واحدة.</p>
-      <div class="kbw-cta rv" style="--d:.65s"><button type="button" class="kbw-btn gold shine" data-auth="create">ابدأ الآن / إنشاء حساب عميل</button><button type="button" class="kbw-btn" data-auth="login">تسجيل الدخول</button><a class="kbw-btn" href="#kbw-plans">استكشف الباقات</a></div>
+      <div class="kbw-meok" id="kbw-meok"></div>
+      <div class="kbw-cta rv" style="--d:.65s"><a class="kbw-btn gold shine kbw-cta-me" href="#kbw-plans">💳 اختر باقتك لتفعيل اللوحة</a><button type="button" class="kbw-btn gold shine" data-auth="create">ابدأ الآن / إنشاء حساب عميل</button><button type="button" class="kbw-btn" data-auth="login">تسجيل الدخول</button><a class="kbw-btn" href="#kbw-plans">استكشف الباقات</a></div>
       <div class="kbw-hl rv" style="--d:.72s"><span>☁️ أتمتة سحابية 24/7</span><span>🎖️ 97 قائداً موثّقاً</span><span>📺 شاشة مباشرة ومجدول ذكي</span></div>
       <div class="kbw-stats rv" style="--d:.8s">
         <div><b data-count="24" data-suf="/7">0</b><small>يعمل بدون توقف</small></div>
@@ -5983,7 +5987,8 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     applyOwnerGate(); const ac = $g("acc-admin"); if (ac) ac.hidden = true;
     const w = $g("kb-welcome"); w.hidden = false; document.body.classList.add("kb-locked");
     const logo = document.querySelector(".brand img"); if (logo && logo.src) w.querySelector(".kbw-logo").src = logo.src;
-    $g("kbw-u").textContent = me.acc.u; $g("kbw-u2").textContent = me.acc.u; $g("kbw-mail").textContent = me.acc.email || "—";
+    $g("kbw-u").textContent = me.acc.u; $g("kbw-u2").textContent = me.acc.u;
+    { const ok = $g("kbw-meok"); if (ok) ok.textContent = "✅ أنت مسجّل الدخول باسم «" + me.acc.u + "». حسابك جاهز — لا تحتاج إنشاء حساب مرة أخرى. تُفتح لوحة التحكم تلقائياً بعد اختيار باقة وتأكيد الدفع من الإدارة."; } $g("kbw-mail").textContent = me.acc.email || "—";
     const bv = $g("kbw-bg"); const v = innerHeight > innerWidth ? "phone" : "pc";
     if (bv && !bv.getAttribute("src")) { bv.poster = "bg_" + v + ".jpg"; bv.src = "bg_" + v + ".mp4"; try { bv.play().catch(() => {}); } catch (_) {} }
     msg("m-kbw", me.acc.sub_until && Date.parse(me.acc.sub_until) <= Date.now() ? "انتهى اشتراكك في " + fmt(me.acc.sub_until) + ". جدّده عبر الديسكورد." : (me.acc.sub_paused ? "اشتراكك موقوف مؤقتاً. تواصل معنا على الديسكورد." : ""), me.acc.sub_until || me.acc.sub_paused ? "err" : "");
@@ -6299,7 +6304,9 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     const pay = $g("kbw-pay"); if (pay) pay.hidden = true;
   }
   window.kbShowPublic = showPublic;
-  function openAuth(m) { lock(); setMode(m === "create" ? "create" : m === "staff" ? "staff" : "login"); msg("m-kg", ""); }
+  function openAuth(m) {
+    if (me && me.acc) { const w = $g("kb-welcome"), t = $g("kbw-plans"); if (w && t) w.scrollTo({ top: t.offsetTop - 70, behavior: "smooth" }); return; }
+    lock(); setMode(m === "create" ? "create" : m === "staff" ? "staff" : "login"); msg("m-kg", ""); }
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("[data-auth]"); if (a) { e.preventDefault(); openAuth(a.dataset.auth); return; }
     const pk = e.target.closest && e.target.closest("[data-pick]");
