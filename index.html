@@ -3322,7 +3322,8 @@ const OPTS = {
   collect_city: [{ k: "every", type: "range", label: "يجمع كل (دقائق، رقم عشوائي بين الرقمين)", def: [30, 60], min: 5, max: 600 }],
   upgrade_city_hall: [{ k: "every", type: "range", label: "يفحص كل (دقائق، رقم عشوائي بين الرقمين)", def: [30, 45], min: 10, max: 600 },
                       { k: "speedups", type: "check", label: "استخدام مسرعات البناء فقط بعد بدء التطوير", def: false }],
-  gather_gems: [{ k: "day_limit", type: "num", label: "حد معين لجمع الجواهر / اليوم (جوهرة)", def: 1200, min: 0, max: 100000 },
+  gather_gems: [{ k: "gem_mode", type: "select", label: "نمط جمع الجواهر (إجباري)", def: "", choices: [["", "— اختر النمط —"], ["simple", "🟢 بسيط — ساعات ممتازة (حتى 600 جوهرة/يوم)"], ["intensive", "🟠 مكثف — 1200 جوهرة/يوم"], ["danger", "🔴 خطير — 2000 جوهرة/يوم"]] },
+                { k: "day_limit", type: "num", label: "حد معين لجمع الجواهر / اليوم (جوهرة)", def: 1200, min: 0, max: 100000 },
                 // TASK-01: Smart Gem Farming (saved in control.json as the gather_gems task options = "gem_farming")
                 { k: "max_level", type: "select", label: "مستوى المناجم", def: "0", choices: [["0", "كل المستويات"], ["2", "المستوى 1–2 فقط (أقل منافسة)"]] },
                 { k: "search_radius", type: "select", label: "نطاق البحث حول المدينة", def: "2", choices: [["1", "قريب (الشاشة الحالية)"], ["2", "متوسط"], ["3", "واسع"]] },
@@ -3436,7 +3437,7 @@ function buildOpts(routine, t) {
     if (o.type === "num") f.appendChild(num(t[o.k], v => t[o.k] = v));
     if (o.type === "range") { const w = document.createElement("span"); w.className = "orange";
       w.append(num(t[o.k][0], v => { t[o.k][0] = v; }), document.createTextNode(" إلى "), num(t[o.k][1], v => { t[o.k][1] = v; })); f.appendChild(w); }
-    if (o.type === "select") { const s = document.createElement("select"); o.choices.forEach(([v, n]) => { const op = new Option(n, v); op.selected = t[o.k] === v; s.add(op); });
+    if (o.type === "select") { const s = document.createElement("select"); s.dataset.optk = o.k; s.dataset.optr = routine; o.choices.forEach(([v, n]) => { const op = new Option(n, v); op.selected = t[o.k] === v; s.add(op); });
       s.addEventListener("change", () => t[o.k] = s.value); f.appendChild(s); }
     if (o.type === "check") { const c = document.createElement("input"); c.type = "checkbox"; c.checked = !!t[o.k]; c.addEventListener("change", () => t[o.k] = c.checked); f.appendChild(c); }
     if (o.type === "kinds") { const w = document.createElement("span"); w.className = "okinds";
@@ -5228,6 +5229,7 @@ function applySettings(d) {
 
 function stamp() { return new Date().toISOString().replace(/\D/g, "").slice(0, 17); }
 window.sendSettings = async function sendSettings(extra, msgId, btn) {
+  if (!(extra && (extra.action_request || extra.shot_request)) && window.kbGemModeCheck && !window.kbGemModeCheck()) { try { setMsg(msgId || "m-send", "💎 اختر نمط جمع الجواهر أولاً ثم احفظ.", "err"); } catch (_) {} return false; }
   if (!window.kbCtlFresh) { try { setMsg(msgId || "m-send", L("⏳ لحظات… يتم تحميل الإعدادات الحالية من السيرفر قبل الحفظ.", "⏳ Loading the current settings before saving…"), "err"); } catch (_) {} return; }
   settings.running = $("running").checked; settings.loop_minutes = Number($("loop").value); readSched();
   const order = ALL.map(a => a.routine);
@@ -8133,6 +8135,43 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
       : '<p class="note">✅ لا شيء يستحق الانتباه الآن — لا أخطاء متكررة خلال آخر 24 ساعة.</p>';
   };
   document.addEventListener("click", e => { const b = e.target.closest("[data-help-inline]"); if (!b) return; const n = document.getElementById(b.dataset.helpInline); if (n) n.hidden = !n.hidden; });
+})();
+</script>
+<script>
+/* ---------- idea 10: gem gathering always has a mode (simple / intensive / dangerous) - chosen when it is switched on ---------- */
+(function kbGemMode() {
+  const MODES = [
+    ["simple", "🟢 بسيط — ساعات ممتازة", "حتى 600 جوهرة في اليوم. يعمل بجلسات قصيرة (ساعتان) مع راحة ساعتين، وينام 8 ساعات ليلاً تبدأ بين 11 مساءً و2 فجراً وتتغير كل يوم. الأكثر أماناً وأقرب لسلوك لاعب عادي."],
+    ["intensive", "🟠 مكثف — 1200 جوهرة/يوم", "يجمع حتى 1200 جوهرة يومياً بجلسات 4 ساعات وراحة ساعة، وينام 6 ساعات ليلاً. توازن جيد بين الكمية والأمان."],
+    ["danger", "🔴 خطير — 2000 جوهرة/يوم", "يجمع حتى 2000 جوهرة يومياً، جلسات 6 ساعات وراحة نصف ساعة، ونوم 3 ساعات فقط. لعب شبه متواصل — احتمال أعلى أن تلاحظه اللعبة وتنخفض نقاط السلوك. استعمله على مسؤوليتك."]];
+  function choose(t, cb) {
+    let d = document.getElementById("gm-dlg");
+    if (!d) {
+      d = document.createElement("div"); d.id = "gm-dlg";
+      d.style.cssText = "position:fixed;inset:0;z-index:100000;background:#000a;display:grid;place-items:center;padding:16px";
+      d.innerHTML = `<div style="max-width:440px;width:100%;background:#16110a;border:1px solid #c9a227;border-radius:16px;padding:16px;color:#f3e6c4;font-family:inherit">
+        <h3 style="margin:0 0 6px">💎 اختر نمط جمع الجواهر</h3><p class="note" style="margin:0 0 10px">إجباري عند تفعيل جمع الجواهر. يحدد كمية اليوم وساعات اللعب والراحة. يمكنك تغييره لاحقاً من خيارات المهمة.</p>
+        ${MODES.map(([k, n, h]) => `<button type="button" data-gm="${k}" style="display:block;width:100%;text-align:start;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d;color:inherit;cursor:pointer"><b>${n}</b><br><small style="opacity:.8">${h}</small></button>`).join("")}
+        <button type="button" data-gm="" class="btn ghost" style="margin-top:6px">إلغاء</button></div>`;
+      document.body.appendChild(d);
+    }
+    d.hidden = false;
+    d.onclick = e => { const b = e.target.closest("[data-gm]"); if (!b && e.target !== d) return; d.hidden = true; cb(b ? b.dataset.gm : ""); };
+  }
+  function apply(t, k) {
+    t.gem_mode = k;
+    document.querySelectorAll('select[data-optk="gem_mode"][data-optr="gather_gems"]').forEach(s => s.value = k);
+  }
+  document.addEventListener("change", e => {
+    if (!e.target || e.target.id !== "en-gather_gems" || !e.target.checked) return;
+    const t = (typeof taskOf === "function") ? taskOf("gather_gems") : null; if (!t || t.gem_mode) return;
+    choose(t, k => { if (k) apply(t, k); else { e.target.checked = false; e.target.dispatchEvent(new Event("change", { bubbles: true })); } });
+  });
+  window.kbGemModeCheck = function () {            // before saving: gem gathering on but no mode -> ask first
+    try { const t = settings.tasks.find(x => x.routine === "gather_gems"); const on = document.getElementById("en-gather_gems");
+      if (t && on && on.checked && !t.gem_mode) { choose(t, k => { if (k) apply(t, k); }); return false; } } catch (_) {}
+    return true;
+  };
 })();
 </script>
 </body></html>
