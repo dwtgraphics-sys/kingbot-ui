@@ -1402,8 +1402,8 @@ window.addEventListener("error", function(e) {
    at 100% he plants the sword in a rock, and only then the splash closes. Any picture failing = no knight, nothing waits. */
 (function () {
   var H = "https://d8j0ntlcm91z4.cloudfront.net/user_3Lsz22EJ6I3MKy4i3JgVt5RmX1D/";
-  var G = { walk: H + "hf_20261130_204530_d1fc8479-b96a-4207-b4f9-0fe7fbae7d98.gif", combo: H + "hf_20261130_204537_949621b6-003f-4c60-ba08-8f369bb2ff51.gif", plant: H + "hf_20261130_204542_92d2482b-31fe-4d59-b92e-a0e8b978a449.gif" }, MS = { combo: 2800, plant: 1600 };
-  var img, ok = true, ready = 0, phase = "walk", pos = 0, comboAt = 0, endCb = null, planted = false, cur = "";
+  var G = { intro: H + "hf_20261130_205119_632f0e46-050e-4500-ab4f-5cb5c7365376.gif", walk: H + "hf_20261130_204530_d1fc8479-b96a-4207-b4f9-0fe7fbae7d98.gif", combo: H + "hf_20261130_204537_949621b6-003f-4c60-ba08-8f369bb2ff51.gif", plant: H + "hf_20261130_204542_92d2482b-31fe-4d59-b92e-a0e8b978a449.gif" }, MS = { intro: 1700, combo: 2800, plant: 1600 };
+  var img, ok = true, ready = 0, phase = "wait", introAt = 0, introCap = 0, pos = 0, comboAt = 0, endCb = null, planted = false, cur = "";
   try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ok = false; } catch (e) {}
   function show(k) { if (cur === k) return; cur = k; img.src = G[k] + (k === "walk" ? "" : "#" + Date.now()); }
   // combo and planting play ONE time: the GIF's loop block (NETSCAPE2.0) is removed, so it stops on its last frame;
@@ -1436,15 +1436,23 @@ window.addEventListener("error", function(e) {
   }
   function fail() { ok = false; if (img) img.style.display = "none"; if (endCb) { var f = endCb; endCb = null; f(); } }
   function pre(k) { var i = new Image(); i.onload = function () { ready++; }; i.onerror = fail; i.src = G[k]; }
-  if (ok) { pre("walk"); once("combo", function () { pre("combo"); }); once("plant", function () { pre("plant"); }); }
+  if (ok) { pre("walk"); once("intro", function () { pre("intro"); }); once("combo", function () { pre("combo"); }); once("plant", function () { pre("plant"); }); }
   // the bar and the knight move together: he stands on the bar's edge; at 50% the bar waits while he fights
-  window.kbKnightCap = function () { return ok && ready >= 3 && (phase === "walk" || phase === "combo") && (!comboAt || phase === "combo") ? 50 : 100; };
+  // story: lightning strikes and turns into the knight -> he walks with the bar -> at 50% the bar waits for his sword combo
+  //        -> he walks on -> at 100% he plants the sword in the rock. The bar waits for him at each act.
+  var ALL = 4;
+  window.kbKnightCap = function () {
+    if (!ok || ready < ALL) return 100;
+    if (phase === "wait" || phase === "intro") return introCap;
+    return (phase === "walk" && !comboAt) || phase === "combo" ? 50 : 100;
+  };
   window.kbKnight = function (shown, finished) {
     if (!ok) return;
-    if (!img) { img = document.querySelector("#kb-splash .ks-hero"); if (!img) { ok = false; return; } img.onerror = fail; show("walk"); }
-    if (ready >= 3) img.classList.add("on");
+    if (!img) { img = document.querySelector("#kb-splash .ks-hero"); if (!img) { ok = false; return; } img.onerror = fail; }
     var now = Date.now(); pos = shown;
-    if (phase === "walk" && !comboAt && ready >= 3 && pos >= 49.5) { phase = "combo"; comboAt = now; show("combo"); }
+    if (phase === "wait") { if (ready < ALL) return; phase = "intro"; introAt = now; introCap = Math.min(shown, 100); show("intro"); img.classList.add("on"); }
+    if (phase === "intro" && now - introAt >= MS.intro) { phase = "walk"; show("walk"); }
+    if (phase === "walk" && !comboAt && pos >= 49.5) { phase = "combo"; comboAt = now; show("combo"); }
     if (phase === "combo" && now - comboAt >= MS.combo) { phase = "walk"; show("walk"); }
     if (phase === "walk" && finished && pos >= 99.5) { phase = "plant"; show("plant");
       setTimeout(function () { planted = true; if (endCb) { var f = endCb; endCb = null; f(); } }, MS.plant + 350); }
@@ -1452,11 +1460,11 @@ window.addEventListener("error", function(e) {
     var r = phase === "plant" ? W - w : Math.max(0, Math.min(W - w, pos / 100 * W - w / 2));   // always fully inside the bar's width
     img.style.right = r + "px";
   };
-  window.kbKnightBusy = function () { return ok && phase !== "plant"; };
-  // the splash asks before closing: wait until the sword is in the rock (never more than 8 s)
+  window.kbKnightBusy = function () { return ok && phase !== "plant" && !(phase === "wait" && ready < ALL); };
+  // the splash asks before closing: wait until the sword is in the rock (never more than 10 s)
   window.kbKnightEnd = function (f) {
-    if (!ok || planted) return f();
-    endCb = f; setTimeout(function () { if (endCb) { var g = endCb; endCb = null; g(); } }, 8000);
+    if (!ok || planted || phase === "wait") { ok = ok && phase !== "wait"; if (phase === "wait" && img) img.style.display = "none"; return f(); }
+    endCb = f; setTimeout(function () { if (endCb) { var g = endCb; endCb = null; g(); } }, 10000);
   };
 })();
 </script>
