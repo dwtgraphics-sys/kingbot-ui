@@ -1386,9 +1386,8 @@ window.addEventListener("error", function(e) {
 #kb-splash .ks-bar{height:12px;border-radius:99px;background:rgba(10,7,3,.75);border:1px solid rgba(243,194,74,.55);box-shadow:0 0 18px rgba(0,0,0,.7),inset 0 1px 3px #000;overflow:hidden}
 #kb-splash .ks-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#a86a12,#f3c24a 60%,#fff2a8);box-shadow:0 0 12px rgba(243,194,74,.8);transition:width .25s linear}
 #kb-splash .ks-stage{position:relative;height:min(22vw,96px);margin:0 0 -4px}
-#kb-splash .ks-hero{position:absolute;bottom:0;width:min(22vw,96px);height:auto;right:0;transform:translateX(50%) scaleX(-1);filter:drop-shadow(0 5px 8px rgba(0,0,0,.75));opacity:0;transition:opacity .3s}
+#kb-splash .ks-hero{position:absolute;bottom:0;width:min(22vw,96px);height:auto;right:0;transform:scaleX(-1);filter:drop-shadow(0 5px 8px rgba(0,0,0,.75));opacity:0;transition:opacity .3s}
 #kb-splash .ks-hero.on{opacity:1}
-#kb-splash .ks-hero.big{width:min(30vw,128px)}
 #kb-splash .ks-txt{margin-top:10px;font-size:14px;font-weight:600;letter-spacing:.2px}
 #kb-splash .ks-pct{font-variant-numeric:tabular-nums;margin-inline-start:6px}
 </style>
@@ -1406,23 +1405,23 @@ window.addEventListener("error", function(e) {
   var G = { walk: H + "hf_20261130_204530_d1fc8479-b96a-4207-b4f9-0fe7fbae7d98.gif", combo: H + "hf_20261130_204537_949621b6-003f-4c60-ba08-8f369bb2ff51.gif", plant: H + "hf_20261130_204542_92d2482b-31fe-4d59-b92e-a0e8b978a449.gif" }, MS = { combo: 2800, plant: 1600 };
   var img, ok = true, ready = 0, phase = "walk", pos = 0, comboAt = 0, endCb = null, planted = false, cur = "";
   try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ok = false; } catch (e) {}
-  function show(k) { if (cur === k) return; cur = k; img.src = G[k] + (k === "walk" ? "" : "#" + Date.now()); img.classList.toggle("big", k === "plant"); }
+  function show(k) { if (cur === k) return; cur = k; img.src = G[k] + (k === "walk" ? "" : "#" + Date.now()); }
   function fail() { ok = false; if (img) img.style.display = "none"; if (endCb) { var f = endCb; endCb = null; f(); } }
   if (ok) Object.keys(G).forEach(function (k) { var i = new Image(); i.onload = function () { ready++; }; i.onerror = fail; i.src = G[k]; });
+  // the bar and the knight move together: he stands on the bar's edge; at 50% the bar waits while he fights
+  window.kbKnightCap = function () { return ok && ready >= 3 && (phase === "walk" || phase === "combo") && (!comboAt || phase === "combo") ? 50 : 100; };
   window.kbKnight = function (shown, finished) {
     if (!ok) return;
     if (!img) { img = document.querySelector("#kb-splash .ks-hero"); if (!img) { ok = false; return; } img.onerror = fail; show("walk"); }
-    if (ready >= 1) img.classList.add("on");
-    var now = Date.now();
-    if (phase === "walk" && !comboAt && pos >= 44.5) { phase = "combo"; comboAt = now; show("combo"); }
+    if (ready >= 3) img.classList.add("on");
+    var now = Date.now(); pos = shown;
+    if (phase === "walk" && !comboAt && ready >= 3 && pos >= 49.5) { phase = "combo"; comboAt = now; show("combo"); }
     if (phase === "combo" && now - comboAt >= MS.combo) { phase = "walk"; show("walk"); }
-    if (phase === "walk") {
-      var goal = !comboAt ? Math.min(finished ? 100 : shown, 45) : (finished ? 100 : shown);
-      pos += Math.max(-1, Math.min(finished ? 2.2 : 0.9, goal - pos));     // he walks, he never jumps across the bar
-      if (finished && pos >= 99.5) { pos = 100; phase = "plant"; show("plant");
-        setTimeout(function () { planted = true; if (endCb) { var f = endCb; endCb = null; f(); } }, MS.plant + 350); }
-    }
-    img.style.right = (phase === "plant" ? 88 : pos) + "%";   // finale: the knight steps back so the rock sits on the end of the bar
+    if (phase === "walk" && finished && pos >= 99.5) { phase = "plant"; show("plant");
+      setTimeout(function () { planted = true; if (endCb) { var f = endCb; endCb = null; f(); } }, MS.plant + 350); }
+    var st = img.parentElement, W = st.clientWidth, w = img.offsetWidth || 90;
+    var r = phase === "plant" ? W - w : Math.max(0, Math.min(W - w, pos / 100 * W - w / 2));   // always fully inside the bar's width
+    img.style.right = r + "px";
   };
   window.kbKnightBusy = function () { return ok && phase !== "plant"; };
   // the splash asks before closing: wait until the sword is in the rock (never more than 8 s)
@@ -1496,6 +1495,7 @@ window.addEventListener("error", function(e) {
     shown += (target - shown) * (finished ? 0.35 : 0.18);
     if (target - shown < 0.4) shown = target;
     var p = Math.round(shown);
+    if (window.kbKnightCap) { var kc = window.kbKnightCap(); if (shown > kc) shown = kc; p = Math.round(shown); }
     fill.style.width = shown + "%"; pct.textContent = p + "%"; el.setAttribute("aria-valuenow", p);
     if (window.kbKnight) window.kbKnight(shown, finished);
     if (!(finished && shown >= 100) || (window.kbKnightBusy && window.kbKnightBusy())) setTimeout(tick, 50);
