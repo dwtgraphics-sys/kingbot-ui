@@ -1406,8 +1406,37 @@ window.addEventListener("error", function(e) {
   var img, ok = true, ready = 0, phase = "walk", pos = 0, comboAt = 0, endCb = null, planted = false, cur = "";
   try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ok = false; } catch (e) {}
   function show(k) { if (cur === k) return; cur = k; img.src = G[k] + (k === "walk" ? "" : "#" + Date.now()); }
+  // combo and planting play ONE time: the GIF's loop block (NETSCAPE2.0) is removed, so it stops on its last frame;
+  // its real length (sum of frame delays) says when the combo is over
+  function once(k, done) {
+    if (!window.fetch || !window.Blob || !window.URL) return done();
+    fetch(G[k]).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (ab) {
+      if (!ab) return done();
+      var b = new Uint8Array(ab), out = [], i = 13, ms = 0, n = 0;
+      if (b[10] & 0x80) i += 3 * (1 << ((b[10] & 7) + 1));
+      var head = i;
+      while (i < b.length) {
+        var t = b[i];
+        if (t === 0x21) {
+          var lab = b[i + 1], j = i + 2;
+          if (lab === 0xF9) { var d = b[i + 4] | (b[i + 5] << 8); ms += (d <= 1 ? 10 : d) * 10; n++; }
+          while (b[j]) j += b[j] + 1; j++;
+          if (!(lab === 0xFF && String.fromCharCode.apply(null, b.subarray(i + 3, i + 14)) === "NETSCAPE2.0")) out.push(b.subarray(i, j));
+          i = j;
+        } else if (t === 0x2C) {
+          var j2 = i + 10; if (b[i + 9] & 0x80) j2 += 3 * (1 << ((b[i + 9] & 7) + 1)); j2++;
+          while (b[j2]) j2 += b[j2] + 1; j2++;
+          out.push(b.subarray(i, j2)); i = j2;
+        } else { out.push(b.subarray(i, i + 1)); break; }
+      }
+      if (n) MS[k] = ms;
+      G[k] = URL.createObjectURL(new Blob([b.subarray(0, head)].concat(out), { type: "image/gif" }));
+      done();
+    }).catch(function () { done(); });
+  }
   function fail() { ok = false; if (img) img.style.display = "none"; if (endCb) { var f = endCb; endCb = null; f(); } }
-  if (ok) Object.keys(G).forEach(function (k) { var i = new Image(); i.onload = function () { ready++; }; i.onerror = fail; i.src = G[k]; });
+  function pre(k) { var i = new Image(); i.onload = function () { ready++; }; i.onerror = fail; i.src = G[k]; }
+  if (ok) { pre("walk"); once("combo", function () { pre("combo"); }); once("plant", function () { pre("plant"); }); }
   // the bar and the knight move together: he stands on the bar's edge; at 50% the bar waits while he fights
   window.kbKnightCap = function () { return ok && ready >= 3 && (phase === "walk" || phase === "combo") && (!comboAt || phase === "combo") ? 50 : 100; };
   window.kbKnight = function (shown, finished) {
