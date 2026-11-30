@@ -49,7 +49,7 @@
    "days": 3,
    "every": 14,
    "color": "#d9a520",
-   "img": "https://drive.google.com/thumbnail?id=1i8UaStAUbgs6x-IOcYsXv8z9Zh2TDrHo&sz=w200"
+   "img": "assets/ev/golden.png"
   },
   {
    "k": "olympia",
@@ -109,7 +109,7 @@
    "days": 3,
    "every": 14,
    "color": "#7f8ea3",
-   "img": "https://drive.google.com/thumbnail?id=1ATP6EmKIu_yYUd4yctJbd0dmMBFCMX53&sz=w200"
+   "img": "assets/ev/ark.png"
   },
   {
    "k": "goldheads",
@@ -129,7 +129,7 @@
    "days": 2,
    "every": 14,
    "color": "#e07030",
-   "img": "https://drive.google.com/thumbnail?id=1qP4LKfzZ7j7939fO3yG7Dha4pL1k0xsa&sz=w200"
+   "img": "assets/ev/egg.png"
   },
   {
    "k": "ark",
@@ -139,7 +139,7 @@
    "days": 2,
    "every": 14,
    "color": "#3a6fe0",
-   "img": "https://drive.google.com/thumbnail?id=1ATP6EmKIu_yYUd4yctJbd0dmMBFCMX53&sz=w200"
+   "img": "assets/ev/ark.png"
   },
   {
    "k": "mtg",
