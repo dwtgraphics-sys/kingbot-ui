@@ -1385,17 +1385,53 @@ window.addEventListener("error", function(e) {
 #kb-splash .ks-box{position:relative;width:min(78vw,420px);text-align:center;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:#f3d98b;text-shadow:0 2px 8px #000}
 #kb-splash .ks-bar{height:12px;border-radius:99px;background:rgba(10,7,3,.75);border:1px solid rgba(243,194,74,.55);box-shadow:0 0 18px rgba(0,0,0,.7),inset 0 1px 3px #000;overflow:hidden}
 #kb-splash .ks-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#a86a12,#f3c24a 60%,#fff2a8);box-shadow:0 0 12px rgba(243,194,74,.8);transition:width .25s linear}
-#kb-splash .ks-hero{display:block;width:min(34vw,150px);height:auto;margin:0 auto -6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7));animation:ks-hop 2.4s ease-in-out infinite}
-@keyframes ks-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@media (prefers-reduced-motion:reduce){#kb-splash .ks-hero{animation:none}}
+#kb-splash .ks-stage{position:relative;height:min(22vw,96px);margin:0 0 -4px}
+#kb-splash .ks-hero{position:absolute;bottom:0;width:min(22vw,96px);height:auto;right:0;transform:translateX(50%) scaleX(-1);filter:drop-shadow(0 5px 8px rgba(0,0,0,.75));opacity:0;transition:opacity .3s}
+#kb-splash .ks-hero.on{opacity:1}
+#kb-splash .ks-hero.big{width:min(30vw,128px)}
 #kb-splash .ks-txt{margin-top:10px;font-size:14px;font-weight:600;letter-spacing:.2px}
 #kb-splash .ks-pct{font-variant-numeric:tabular-nums;margin-inline-start:6px}
 </style>
 <div id="kb-splash" aria-busy="true" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <video muted playsinline autoplay loop preload="auto"></video>
   <div class="ks-shade"></div>
-  <div class="ks-box"><img class="ks-hero" alt="" decoding="async" src="https://d8j0ntlcm91z4.cloudfront.net/user_3Lsz22EJ6I3MKy4i3JgVt5RmX1D/hf_20261130_203630_8afa19f2-c8e4-49c2-845a-742f794b9d84.gif" onerror="this.remove()"><div class="ks-bar"><div class="ks-fill"></div></div><div class="ks-txt"><span class="ks-msg">جاري تحميل لوحة التحكم…</span><span class="ks-pct">0%</span></div></div>
+  <div class="ks-box"><div class="ks-stage" aria-hidden="true"><img class="ks-hero" alt="" decoding="async"></div><div class="ks-bar"><div class="ks-fill"></div></div><div class="ks-txt"><span class="ks-msg">جاري تحميل لوحة التحكم…</span><span class="ks-pct">0%</span></div></div>
 </div>
+<script>
+/* knight on the loading bar (RTL: the bar fills from the right, so he walks right -> left).
+   walk with the bar · at the middle (45%) one sword combo, standing still · then walks on to the end ·
+   at 100% he plants the sword in a rock, and only then the splash closes. Any picture failing = no knight, nothing waits. */
+(function () {
+  var H = "https://d8j0ntlcm91z4.cloudfront.net/user_3Lsz22EJ6I3MKy4i3JgVt5RmX1D/";
+  var G = { walk: H + "hf_20261130_204110_2da9f43f-6a91-4138-b5e5-b477af0ece5c.gif", combo: H + "hf_20261130_204113_b14d2840-c4e2-4689-b941-1e24bf2ae5b2.gif", plant: H + "hf_20261130_204116_8a694a1e-1326-4f88-9f98-d2d65f464086.gif" }, MS = { combo: 2800, plant: 1600 };
+  var img, ok = true, ready = 0, phase = "walk", pos = 0, comboAt = 0, endCb = null, planted = false, cur = "";
+  try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ok = false; } catch (e) {}
+  function show(k) { if (cur === k) return; cur = k; img.src = G[k] + (k === "walk" ? "" : "#" + Date.now()); img.classList.toggle("big", k === "plant"); }
+  function fail() { ok = false; if (img) img.style.display = "none"; if (endCb) { var f = endCb; endCb = null; f(); } }
+  if (ok) Object.keys(G).forEach(function (k) { var i = new Image(); i.onload = function () { ready++; }; i.onerror = fail; i.src = G[k]; });
+  window.kbKnight = function (shown, finished) {
+    if (!ok) return;
+    if (!img) { img = document.querySelector("#kb-splash .ks-hero"); if (!img) { ok = false; return; } img.onerror = fail; show("walk"); }
+    if (ready >= 1) img.classList.add("on");
+    var now = Date.now();
+    if (phase === "walk" && !comboAt && pos >= 44.5) { phase = "combo"; comboAt = now; show("combo"); }
+    if (phase === "combo" && now - comboAt >= MS.combo) { phase = "walk"; show("walk"); }
+    if (phase === "walk") {
+      var goal = !comboAt ? Math.min(finished ? 100 : shown, 45) : (finished ? 100 : shown);
+      pos += Math.max(-1, Math.min(finished ? 2.2 : 0.9, goal - pos));     // he walks, he never jumps across the bar
+      if (finished && pos >= 99.5) { pos = 100; phase = "plant"; show("plant");
+        setTimeout(function () { planted = true; if (endCb) { var f = endCb; endCb = null; f(); } }, MS.plant + 350); }
+    }
+    img.style.right = pos + "%";
+  };
+  window.kbKnightBusy = function () { return ok && phase !== "plant"; };
+  // the splash asks before closing: wait until the sword is in the rock (never more than 8 s)
+  window.kbKnightEnd = function (f) {
+    if (!ok || planted) return f();
+    endCb = f; setTimeout(function () { if (endCb) { var g = endCb; endCb = null; g(); } }, 8000);
+  };
+})();
+</script>
 <script>
 /* kb-splash: the bar follows what really loads -
    0-60%  the page itself (elements read so far / elements of the full page, remembered from the last open),
@@ -1446,8 +1482,8 @@ window.addEventListener("error", function(e) {
     if (finished) return; finished = true; tracking = false;
     target = 100; msg.textContent = tx[3];
     try { localStorage.setItem("kb_load_nodes", String(document.getElementsByTagName("*").length)); } catch (e) {}
-    setTimeout(function () { el.classList.add("done"); el.setAttribute("aria-busy", "false");
-      setTimeout(function () { try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {} el.remove(); }, 700); }, 450);
+    (window.kbKnightEnd || function (f) { f(); })(function () { setTimeout(function () { el.classList.add("done"); el.setAttribute("aria-busy", "false");
+      setTimeout(function () { try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {} el.remove(); }, 700); }, 450); });
   }
   function tick() {
     if (!finished) {
@@ -1461,7 +1497,8 @@ window.addEventListener("error", function(e) {
     if (target - shown < 0.4) shown = target;
     var p = Math.round(shown);
     fill.style.width = shown + "%"; pct.textContent = p + "%"; el.setAttribute("aria-valuenow", p);
-    if (!(finished && shown >= 100)) setTimeout(tick, 50);
+    if (window.kbKnight) window.kbKnight(shown, finished);
+    if (!(finished && shown >= 100) || (window.kbKnightBusy && window.kbKnightBusy())) setTimeout(tick, 50);
   }
   window.addEventListener("load", function () { loaded = true; lastOpen = Date.now(); });
   tick();
