@@ -6000,7 +6000,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ service_id: MAILER.service, template_id: MAILER.template, user_id: MAILER.key,
-                             template_params: { to_email: a.email, username: a.u, code } }) });
+                             template_params: { to_email: a.email, username: a.u, code, email: "kingbot.rok@gmail.com" } }) });   // email = Reply-To of the template
     if (!r.ok) { let t = ""; try { t = (await r.text()).slice(0, 200); } catch (_) {} const e = new Error("mail " + r.status + " " + t); e.status = r.status; e.text = t; try { console.warn("[kb-mail]", r.status, t); } catch (_) {} throw e; }
     a.vcode = await sha(a.u + ":" + code); a.vexp = Date.now() + 15 * 60000; a.vtries = 0; a.vsent = Date.now();
     a.vsends = (a.vsends || []).filter(t => Date.now() - t < 3600000).concat(Date.now());
