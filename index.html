@@ -3647,7 +3647,7 @@ function astInit() {
   live.textContent = "📺 فتح البث المباشر للعبة";
   const badge = document.createElement("span"); badge.className = "ast-sb off"; badge.id = "ast-sb"; badge.textContent = "⚫ غير متصل";
   lrow.append(live, badge); q.appendChild(lrow);
-  const ed = document.createElement("button"); ed.type = "button"; ed.className = "wide"; ed.textContent = "⚙️ تغيير رابط البث";
+  const ed = document.createElement("button"); ed.type = "button"; ed.className = "wide gd-owner"; ed.textContent = "⚙️ تغيير رابط البث";   /* v424 (owner): stream settings - admins only */
   ed.addEventListener("click", () => { $("ast-text").value = "رابط البث: " + live.href; $("ast-text").focus(); astSay("ألصق رابط المشاهدة الجديد بعد «رابط البث:» ثم اضغط إرسال."); });
   q.appendChild(ed);
   $("ast-fab").addEventListener("click", () => { $("ast").classList.toggle("open"); astDraw(); astShotLoad(); astStreamPaint(); });
@@ -3669,6 +3669,7 @@ function astInit() {
   $("ast-info").addEventListener("click", () => astSay("حالة كل زر تظهر عليه مباشرة: «⏳ جارٍ الإرسال» ثم «🛰️ بانتظار السيرفر» (الزر مقفل حتى لا يتكرر الأمر) ثم «✅ تم التحديث الآن»، وتحت الزر وقت آخر نجاح.\nزر «📺 فتح البث المباشر» يفتح بث شاشة اللعبة (OBS + VDO.Ninja) في نافذة جديدة.\nأنا أرسل أوامرك للبوت الرئيسي: تحديث الاسم والملف، الشخصيات، القادة، الموارد، المسيرات، أو صورة من اللعبة. يمكنك أيضاً كتابة طلبك بكلامك، مثل: «حدّث القادة والموارد» أو «بدّل إلى ArchLord».\nالأوامر تتقدّم الطابور: ينفذها البوت بين أي مهمتين، ولا ينتظر نهاية الجولة. البوت الرئيسي وحده يضغط داخل اللعبة."));
   $("ast-form").addEventListener("submit", e => { e.preventDefault(); const t = $("ast-text").value.trim(); if (!t) return; $("ast-text").value = "";
     const mm = t.match(/^رابط البث\s*[:：]\s*(https:\/\/\S+)$/);
+    if (mm && !document.body.classList.contains("kb-is-owner")) { astSay("🔒 إعدادات رابط البث للمسؤولين فقط."); return; }
     if (mm) { astStreamSave(mm[1]); document.querySelector(".ast-live").href = mm[1]; astSay("✅ حُفظ رابط البث لهذا السيرفر على هذا الجهاز."); return; }
     const st = astParse(t); if (!st.length && astAnswer(t)) { astAsk(t); return; } if (!st.length) { astSay(t, "me"); astSay("لم أفهم الطلب. جرّب: الاسم، الشخصيات، القادة، الموارد، المسيرات، صورة، الكل، أو «بدّل إلى …»."); return; }
     astAdd(st); });
@@ -8227,4 +8228,44 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   setTimeout(draw, 1500);
 })();
 </script>
+
+<style id="ast-glass-v424">
+/* v424 (owner): assistant panel - glass look, sizes for iPhone / iPad / computer. Last in the page so it wins. */
+#ast.ast{background:linear-gradient(160deg,rgba(30,36,54,.58),rgba(14,17,28,.66))!important;-webkit-backdrop-filter:blur(22px) saturate(165%);backdrop-filter:blur(22px) saturate(165%);
+  border:1px solid rgba(255,255,255,.20)!important;border-radius:22px!important;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)!important;overflow:hidden}
+#ast .ast-h{background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.12);padding:12px 14px}
+#ast .ast-h button{min-width:40px;min-height:40px;border-radius:12px}
+#ast #ast-q{display:flex!important;flex-direction:column;gap:10px;padding:10px 12px;overflow:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
+#ast .ast-log{flex:0 1 auto;max-height:26%}
+#ast .ast-grp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:10px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#ast .ast-grp>h4,#ast .ast-grp>.ast-shot,#ast .ast-grp>.ast-lrow,#ast .ast-grp>.wide,#ast .ast-grp>.ast-live-act,#ast .ast-grp>div,#ast .ast-grp>button[data-k="_all"]{grid-column:1/-1}
+#ast .ast-grp>h4{font-size:14px;margin:0 0 2px}
+#ast .ast-grp button,#ast .ast-live-act button{min-height:44px;width:100%;margin:0;padding:8px 10px;border-radius:13px;font-size:13px;line-height:1.3;display:flex;flex-direction:row;flex-wrap:wrap;
+  align-items:center;justify-content:center;text-align:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;white-space:normal}
+#ast .ast-grp button:hover{background:rgba(242,140,40,.16);border-color:rgba(242,140,40,.55)}
+#ast .ast-grp button:active{transform:scale(.98)}
+#ast .ast-grp button[data-k="_all"],#ast .ast-grp>.wide{background:rgba(242,140,40,.20);border-color:rgba(242,140,40,.5);font-weight:700}
+#ast .ast-grp .info-btn{min-height:28px;width:auto;padding:0 8px;display:inline-flex}
+#ast .ast-live-act>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#ast .ast-lrow{display:flex;gap:8px;align-items:center}
+#ast .ast-live{min-height:48px;display:flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:14px;font-size:14px}
+#ast .ast-sb{font-size:12px;padding:6px 10px}
+#ast .ast-shot{display:flex;gap:10px;align-items:center;padding:8px;border-radius:14px}
+#ast .ast-thumb{flex:0 0 132px;height:74px}
+#ast .ast-in{background:rgba(255,255,255,.05);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#ast .ast-in input,#ast .ast-in .ast-send{min-height:44px;font-size:16px}          /* 16px: iPhone does not zoom the page */
+#ast .ast-rc{background:rgba(0,0,0,.22);border-radius:14px}
+/* iPhone */
+@media (max-width:599px){#ast.ast{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;top:auto!important;width:auto!important;
+  max-height:calc(100dvh - 76px)!important}}
+/* iPad */
+@media (min-width:600px) and (max-width:1023px){#ast.ast{width:min(600px,calc(100vw - 32px))!important;max-height:min(820px,calc(100dvh - 120px))!important}
+  #ast .ast-grp{grid-template-columns:repeat(3,1fr)}}
+/* computer */
+@media (min-width:1024px){#ast.ast{width:min(760px,calc(100vw - 48px))!important;max-height:min(840px,calc(100vh - 110px))!important}
+  #ast #ast-q{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+  #ast #ast-q>.ast-rc{grid-column:1/-1}#ast .ast-grp button{min-height:40px}}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){#ast.ast{background:rgba(16,20,32,.96)!important}}
+</style>
 </body></html>
