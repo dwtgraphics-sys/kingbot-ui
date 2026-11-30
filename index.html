@@ -1216,7 +1216,12 @@ main, .view, .panel, #top, .kbar { min-width: 0; max-width: 100%; box-sizing: bo
   body.kbw-public .kbw-auth{display:flex}
   body:not(.kbw-public) #kb-welcome [data-auth]{display:none}  /* fix: a signed-in customer is never sent back to "create account" */
   .kbw-meok{display:none;margin:14px auto 0;max-width:620px;padding:12px 16px;border-radius:14px;background:rgba(46,160,67,.16);border:1px solid rgba(46,160,67,.5);font-size:14px;line-height:1.6}
-  body:not(.kbw-public) .kbw-meok{display:block} body.kbw-public .kbw-cta-me{display:none} body.kbw-public .kbw-hi, body.kbw-public .kbw-out, body.kbw-public .kbw-next{display:none}
+  body:not(.kbw-public) .kbw-meok{display:block}
+  .kbw-acct{display:none;margin:12px auto 0;max-width:620px;padding:14px 16px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(242,193,78,.45);text-align:start}
+  body:not(.kbw-public) .kbw-acct{display:block}
+  .kbw-acct h3{margin:0 0 10px;font-size:16px;color:#ffd46a}
+  .kbw-acct dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:14px}
+  .kbw-acct dt{opacity:.7} .kbw-acct dd{margin:0;word-break:break-word} .kbw-acct .on{color:#5fd07a} .kbw-acct .off{color:#ff9a8f} .kbw-acct .wait{color:#ffd46a} body.kbw-public .kbw-cta-me{display:none} body.kbw-public .kbw-hi, body.kbw-public .kbw-out, body.kbw-public .kbw-next{display:none}
   .kbw-auth .kbw-btn{padding:8px 14px;font-size:13px}
   @media (max-width:520px){.kbw-auth .kbw-btn{padding:7px 10px;font-size:12px}
     /* the language switch stays on phones: a round globe button, the native list opens on tap */
@@ -1490,6 +1495,7 @@ window.addEventListener("error", function(e) {
       <h1><span class="ln"><span>مملكتك تعمل</span></span> <span class="ln"><em>24 ساعة</em></span><br><span class="ln"><span>وأنت مرتاح</span></span></h1>
       <p class="rv" style="--d:.5s">Kingbot يلعب بدلاً عنك: يجمع الموارد والجواهر، يحشد على البرابرة، يساعد التحالف، ويرسل لك كل شيء على تيليجرام — بدون أن يصرف جوهرة واحدة.</p>
       <div class="kbw-meok" id="kbw-meok"></div>
+      <div class="kbw-acct" id="kbw-acct"><h3>👤 تفاصيل حسابي</h3><dl id="kbw-acct-dl"></dl></div>
       <div class="kbw-cta rv" style="--d:.65s"><a class="kbw-btn gold shine kbw-cta-me" href="#kbw-plans">💳 اختر باقتك لتفعيل اللوحة</a><button type="button" class="kbw-btn gold shine" data-auth="create">ابدأ الآن / إنشاء حساب عميل</button><button type="button" class="kbw-btn" data-auth="login">تسجيل الدخول</button><a class="kbw-btn" href="#kbw-plans">استكشف الباقات</a></div>
       <div class="kbw-hl rv" style="--d:.72s"><span>☁️ أتمتة سحابية 24/7</span><span>🎖️ 97 قائداً موثّقاً</span><span>📺 شاشة مباشرة ومجدول ذكي</span></div>
       <div class="kbw-stats rv" style="--d:.8s">
@@ -5988,6 +5994,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     const w = $g("kb-welcome"); w.hidden = false; document.body.classList.add("kb-locked");
     const logo = document.querySelector(".brand img"); if (logo && logo.src) w.querySelector(".kbw-logo").src = logo.src;
     $g("kbw-u").textContent = me.acc.u; $g("kbw-u2").textContent = me.acc.u;
+    renderAcct();
     { const ok = $g("kbw-meok"); if (ok) ok.textContent = "✅ أنت مسجّل الدخول باسم «" + me.acc.u + "». حسابك جاهز — لا تحتاج إنشاء حساب مرة أخرى. تُفتح لوحة التحكم تلقائياً بعد اختيار باقة وتأكيد الدفع من الإدارة."; } $g("kbw-mail").textContent = me.acc.email || "—";
     const bv = $g("kbw-bg"); const v = innerHeight > innerWidth ? "phone" : "pc";
     if (bv && !bv.getAttribute("src")) { bv.poster = "bg_" + v + ".jpg"; bv.src = "bg_" + v + ".mp4"; try { bv.play().catch(() => {}); } catch (_) {} }
@@ -6004,7 +6011,23 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     if (a.sub_until && Date.parse(a.sub_until) <= Date.now()) return "expired";
     return "";
   }
+  function renderAcct() {                                 // the customer sees his own account right after creating it
+    const dl = $g("kbw-acct-dl"); if (!dl || !me || !me.acc) return;
+    const a = me.acc, st = payState(a), E = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const sub = a.sub_paused ? '<span class="off">موقوف</span>'
+      : st === "active" ? '<span class="on">مفعّل حتى ' + E(fmt(a.sub_until)) + '</span>'
+      : st === "pending" ? '<span class="wait">⏳ بانتظار تأكيد الدفع</span>'
+      : st === "expired" ? '<span class="off">منتهي منذ ' + E(fmt(a.sub_until)) + '</span>' : '<span class="off">غير مشترك بعد</span>';
+    const rows = [["اسم المستخدم", E(a.u)], ["البريد الإلكتروني", E(a.email || "—") + (a.email_verified === true ? ' <span class="on">✓ مؤكَّد</span>' : a.email_verified === false ? ' <span class="wait">غير مؤكَّد</span>' : "")],
+      ["تاريخ إنشاء الحساب", E(fmt(a.created))], ["آخر دخول", E(fmt(a.prev_last || a.last))], ["الاشتراك", sub]];
+    if (a.tier || (a.pay && a.pay.tier)) rows.push(["الباقة", E(TIER_NAME[a.tier || a.pay.tier] || a.tier || a.pay.tier)]);
+    if (a.pay && a.pay.ref) rows.push(["مرجع الدفع", E(a.pay.ref) + " · " + E(fmt(a.pay.at))]);
+    if (a.promo) rows.push(["كود الإحالة / الخصم", E(a.promo)]);
+    rows.push(["السيرفر", a.server ? '<span class="on">مربوط ✓</span>' : "يُربط بعد التفعيل"]);
+    dl.innerHTML = rows.map(r => "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>").join("");
+  }
   function renderPay() {
+    try { renderAcct(); } catch (_) {}
     const box = $g("kbw-pay"); if (!box || !me) return;
     const a = me.acc, st = payState(a), el = $g("kbw-pay-st");
     box.hidden = !(st || box.dataset.open);
