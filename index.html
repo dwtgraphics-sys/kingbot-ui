@@ -1425,7 +1425,7 @@ window.addEventListener("error", function(e) {
 #kb-splash.done{opacity:0;visibility:hidden;pointer-events:none}
 #kb-splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #kb-splash .ks-shade{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.65))}
-#kb-splash .ks-box{position:relative;width:min(78vw,420px);text-align:center;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:#f3d98b;text-shadow:0 2px 8px #000}
+#kb-splash .ks-box{position:relative;align-self:end;margin-bottom:max(12vh,calc(env(safe-area-inset-bottom) + 70px));width:min(78vw,420px);text-align:center;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:#f3d98b;text-shadow:0 2px 8px #000}
 #kb-splash .ks-bar{height:12px;border-radius:99px;background:rgba(10,7,3,.75);border:1px solid rgba(243,194,74,.55);box-shadow:0 0 18px rgba(0,0,0,.7),inset 0 1px 3px #000;overflow:hidden}
 #kb-splash .ks-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#a86a12,#f3c24a 60%,#fff2a8);box-shadow:0 0 12px rgba(243,194,74,.8);transition:width .25s linear}
 #kb-splash .ks-stage{position:relative;height:min(22vw,96px);margin:0 0 -4px}
@@ -1501,7 +1501,9 @@ window.addEventListener("error", function(e) {
       setTimeout(function () { planted = true; if (endCb) { var f = endCb; endCb = null; f(); } }, MS.plant + 350); }
     var st = img.parentElement, W = st.clientWidth, w = img.offsetWidth || 90;
     var r = phase === "plant" ? W - w : Math.max(0, Math.min(W - w, pos / 100 * W - w / 2));   // always fully inside the bar's width
-    img.style.right = r + "px";
+    var rtl = (document.documentElement.dir || "rtl") === "rtl";   // v471: English and other LTR languages fill left -> right
+    if (rtl) { img.style.left = "auto"; img.style.right = r + "px"; img.style.transform = "scaleX(-1)"; }
+    else { img.style.right = "auto"; img.style.left = r + "px"; img.style.transform = "none"; }
   };
   window.kbKnightBusy = function () { return ok && phase !== "plant" && !(phase === "wait" && ready < ALL); };
   // the splash asks before closing: wait until the sword is in the rock (never more than 10 s)
