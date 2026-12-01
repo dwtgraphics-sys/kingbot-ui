@@ -5969,7 +5969,7 @@ renderAll();
     if (n.nodeType === 3) {
       if (!ORIG.has(n)) { let v = n.nodeValue; if (!AR.test(v)) { const k = v.trim(), ar = k && window.__LREV && window.__LREV.get(k); if (!ar) return; n.__en = v; v = v.replace(k, ar); } ORIG.set(n, v); }   // v378: L() texts too
       const o = ORIG.get(n); let v = lang === "ar" ? o : translate(o);
-      if (lang !== "ar" && n.__en && AR.test(v)) v = n.__en;   // v471: an L() text the dictionary lacks keeps its own English
+      if (lang !== "ar" && n.__en && (lang === "en" || AR.test(v))) v = n.__en;   // v471: an L() text keeps its own English (in English always)
       if (n.nodeValue !== v) { n.__kb = true; n.nodeValue = v; }
       return;
     }
@@ -8901,4 +8901,104 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
 .acc-btns3 #ac-help{grid-area:help}.acc-btns3 #ac-freeze{grid-area:frz}
 .acc-btns3 #ac-help,.acc-btns3 #ac-freeze{min-height:46px;font-size:15px;white-space:nowrap}
 </style>
+<style id="onb-v471">
+/* v471 (owner): new customers only, first time only - a "Start here" checklist on the home page and a short guided tour */
+#onb-card{margin:0 0 14px;padding:16px;border-radius:20px;background:linear-gradient(160deg,#241b10,#15110c);border:1px solid rgba(243,194,74,.45);box-shadow:0 8px 24px #0006}
+#onb-card .onb-h{display:flex;align-items:center;gap:10px}#onb-card .onb-h b{font-size:18px;flex:1}#onb-card .onb-n{opacity:.75;font-size:13px}
+#onb-card .onb-x{background:none;border:0;color:inherit;opacity:.6;font-size:18px;cursor:pointer;min-width:36px;min-height:36px}
+#onb-card .onb-bar{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:10px 0 12px}#onb-card .onb-bar u{display:block;height:100%;background:linear-gradient(90deg,#f7d27a,#e39a2d);transition:width .4s}
+#onb-card .onb-s{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:#ffffff08;margin-bottom:8px;border:1px solid transparent}
+#onb-card .onb-s i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;border:2px solid #ffffff33}
+#onb-card .onb-s.done i{background:#46d36b;border-color:#46d36b;color:#08200d}#onb-card .onb-s.done span{opacity:.65;text-decoration:line-through}
+#onb-card .onb-s.now{border-color:#f3c24a;background:rgba(243,194,74,.08)}#onb-card .onb-s.now i{border-color:#f3c24a;color:#f3c24a}
+#onb-card .onb-s span{flex:1;font-weight:600}#onb-card .onb-s button{border:0;background:none;color:#f3c24a;font:inherit;font-weight:700;cursor:pointer;min-height:36px}
+#onb-card .onb-tour{margin-top:4px;width:100%;min-height:44px;border-radius:14px;border:1px solid rgba(243,194,74,.5);background:rgba(243,194,74,.1);color:#f3c24a;font:inherit;font-weight:700;cursor:pointer}
+#onb-shade{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.62)}
+.onb-focus{position:relative;z-index:2147482001!important;box-shadow:0 0 0 4px #f7d27a,0 0 30px #f7d27a99!important;border-radius:16px}
+#onb-tip{position:fixed;z-index:2147482002;left:16px;right:16px;max-width:420px;margin:0 auto;background:#f7d27a;color:#2a1600;border-radius:18px;padding:14px 16px;box-shadow:0 12px 34px #000b;font-size:14px}
+#onb-tip b{font-size:16px;display:block;margin-bottom:4px}#onb-tip p{margin:0 0 12px;line-height:1.5}
+#onb-tip .onb-r{display:flex;align-items:center;gap:10px}#onb-tip .onb-d{flex:1;letter-spacing:3px;font-size:11px}
+#onb-tip button{border:0;border-radius:999px;min-height:38px;padding:0 16px;font:inherit;font-weight:800;cursor:pointer}
+#onb-tip .onb-nx{background:#2a1600;color:#f7d27a}#onb-tip .onb-sk{background:none;color:#2a1600;opacity:.7}
+#onb-tip:after{content:"";position:absolute;inset-inline-start:var(--ax,50%);border:10px solid transparent;transform:translateX(-50%)}
+#onb-tip.up:after{top:-10px;border-bottom-color:#f7d27a;border-top:0}#onb-tip.dn:after{bottom:-10px;border-top-color:#f7d27a;border-bottom:0}
+</style>
+<script>
+(function () {
+  const L = (a, e) => (window.L ? window.L(a, e) : a);
+  const ON = "2026-12-01";                                   // accounts made from this day are "new customers"
+  const me = () => (window.kbMe && window.kbMe()) || null;
+  const key = () => { const a = me(); return a && a.u ? "kb_onb_v1_" + a.u : ""; };
+  const get = () => { try { return JSON.parse(localStorage.getItem(key()) || "{}"); } catch (_) { return {}; } };
+  const put = o => { try { localStorage.setItem(key(), JSON.stringify(Object.assign(get(), o))); } catch (_) {} };
+  function eligible() {
+    const a = me(); if (!a || !key()) return false;
+    let preview = false; try { preview = !!sessionStorage.getItem("kb_view_as"); } catch (_) {}
+    if (window.kbIsOwner && window.kbIsOwner()) return false;
+    if (a.role === "owner" || a.role === "admin") return preview;
+    return preview || String(a.created || "") >= ON;
+  }
+  function steps() {
+    const s = (typeof lastStatus !== "undefined" && lastStatus) || null, st = document.getElementById("ac-stop"), f = get();
+    return [
+      { t: L("فتح حسابك في اللوحة", "Open your dashboard account"), ok: true },
+      { t: L("قراءة البوت لشخصيتك في اللعبة", "The bot reads your game character"), ok: !!(s && s.city && s.city.profile && s.city.profile.name) },
+      { t: L("اختيار الأنشطة وحفظها", "Choose your activities and save"), ok: !!f.saved, go: "v-acts" },
+      { t: L("تشغيل البوت", "Start the bot"), ok: !!(st && !st.classList.contains("start") && s), go: "v-home", el: "ac-stop" }
+    ];
+  }
+  function card() {
+    const home = document.getElementById("v-home"); if (!home) return;
+    let c = document.getElementById("onb-card");
+    const f = get(), all = steps(), done = all.filter(x => x.ok).length;
+    if (!eligible() || f.hide || (done === all.length && f.tour)) { if (c) c.remove(); if (done === all.length && eligible()) put({ hide: 1 }); return; }
+    if (!c) { c = document.createElement("section"); c.id = "onb-card"; home.insertBefore(c, home.firstElementChild); }
+    const now = all.findIndex(x => !x.ok);
+    c.innerHTML = '<div class="onb-h"><b>' + L("ابدأ من هنا", "Start here") + '</b><span class="onb-n">' + done + " / " + all.length + '</span><button type="button" class="onb-x" aria-label="' + L("إخفاء", "Hide") + '">✕</button></div>' +
+      '<div class="onb-bar"><u style="width:' + Math.round(done / all.length * 100) + '%"></u></div>' +
+      all.map((x, i) => '<div class="onb-s' + (x.ok ? " done" : i === now ? " now" : "") + '"><i>' + (x.ok ? "✓" : i + 1) + '</i><span>' + x.t + '</span>' + (!x.ok && i === now && x.go ? '<button type="button" data-go="' + x.go + '" data-el="' + (x.el || "") + '">' + L("ابدأ ←", "Go →") + "</button>" : "") + "</div>").join("") +
+      (f.tour ? "" : '<button type="button" class="onb-tour">' + L("🧭 جولة سريعة في اللوحة", "🧭 Quick tour of the dashboard") + "</button>");
+    c.querySelector(".onb-x").onclick = () => { put({ hide: 1 }); c.remove(); };
+    const tb = c.querySelector(".onb-tour"); if (tb) tb.onclick = () => tour(0);
+    c.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { try { showView(b.dataset.go); } catch (_) {}
+      const el = b.dataset.el && document.getElementById(b.dataset.el); if (el) setTimeout(() => { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("onb-focus"); setTimeout(() => el.classList.remove("onb-focus"), 2500); }, 250); });
+  }
+  const TOUR = [
+    { v: "v-home", el: () => document.getElementById("ac-stop"), t: L("هذا زر التشغيل ⏻", "This is the start button ⏻"), p: L("اضغطه ليبدأ البوت اللعب عنك، واضغطه مرة ثانية لإيقافه في أي وقت.", "Tap it and the bot starts playing for you; tap it again to stop it any time.") },
+    { v: "v-home", el: () => { const g = document.querySelector('[data-g="food"]'); return g && (g.closest(".stats") || g.closest(".stat")); }, t: L("مواردك", "Your resources"), p: L("هنا رصيدك من الطعام والخشب والحجر والذهب والجواهر، يحدّثه البوت تلقائياً.", "Your food, wood, stone, gold and gems - the bot keeps them up to date.") },
+    { v: "v-home", el: () => document.querySelector('.rail button[data-v="v-acts"]'), t: L("الإعدادات", "Settings"), p: L("من هنا تختار ماذا يفعل البوت، ثم تضغط «حفظ وإرسال».", "Choose what the bot does here, then tap «Save & send».") },
+    { v: "v-home", el: () => document.getElementById("kbar-bell"), t: L("الإشعارات", "Notifications"), p: L("كل ما يحدث يصلك هنا: هجوم، بريد، وملخص اليوم.", "Everything that happens reaches you here: attacks, mail and the day summary.") },
+    { v: "v-home", el: () => { const f = document.getElementById("ast-fab"); return f && !f.hidden && f.offsetParent ? f : null; }, t: L("المساعد الذكي", "The AI assistant"), p: L("اسأله أي سؤال أو اطلب منه أمراً سريعاً للبوت.", "Ask it anything or send the bot a quick command.") }
+  ];
+  let cur = null;
+  function clear() { document.querySelectorAll(".onb-focus").forEach(e => e.classList.remove("onb-focus")); ["onb-shade", "onb-tip"].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); }); }
+  function end() { clear(); put({ tour: 1 }); cur = null; card(); }
+  function tour(i) {
+    clear(); if (i >= TOUR.length) return end();
+    const s = TOUR[i]; try { showView(s.v); } catch (_) {}
+    setTimeout(() => {
+      const el = s.el(); if (!el) return tour(i + 1);
+      cur = i; el.scrollIntoView({ block: "center" });
+      const sh = document.createElement("div"); sh.id = "onb-shade"; sh.onclick = end; document.body.appendChild(sh);
+      el.classList.add("onb-focus");
+      const tip = document.createElement("div"); tip.id = "onb-tip"; tip.setAttribute("role", "dialog");
+      tip.innerHTML = "<b>" + s.t + "</b><p>" + s.p + '</p><div class="onb-r"><span class="onb-d">' + TOUR.map((_, k) => k === i ? "●" : "○").join("") + '</span><button type="button" class="onb-sk">' + L("تخطي", "Skip") + '</button><button type="button" class="onb-nx">' + (i === TOUR.length - 1 ? L("تم ✓", "Done ✓") : L("التالي", "Next")) + "</button></div>";
+      document.body.appendChild(tip);
+      tip.querySelector(".onb-sk").onclick = end; tip.querySelector(".onb-nx").onclick = () => tour(i + 1);
+      const r = el.getBoundingClientRect(), H = innerHeight, th = tip.offsetHeight;
+      if (r.bottom + th + 24 < H) { tip.style.top = (r.bottom + 16) + "px"; tip.classList.add("up"); } else { tip.style.top = Math.max(8, r.top - th - 16) + "px"; tip.classList.add("dn"); }
+      const tr = tip.getBoundingClientRect(); tip.style.setProperty("--ax", Math.max(24, Math.min(tr.width - 24, r.left + r.width / 2 - tr.left)) + "px");
+      if (document.documentElement.dir === "rtl") tip.style.setProperty("--ax", Math.max(24, Math.min(tr.width - 24, tr.right - (r.left + r.width / 2))) + "px");
+    }, 300);
+  }
+  // "choose and save" is done after the first successful Save & send
+  const hook = () => { if (!window.sendSettings || window.sendSettings.__onb) return; const o = window.sendSettings;
+    window.sendSettings = async function (extra, msgId, btn) { const r = await o.apply(this, arguments); try { if (r && btn && /^b-send\d?$/.test(btn.id || "")) put({ saved: 1 }); card(); } catch (_) {} return r; };
+    window.sendSettings.__onb = 1; };
+  function tick() { try { hook(); card(); const f = get(); if (eligible() && !f.tour && !f.auto && cur === null && document.getElementById("onb-card")) { put({ auto: 1 }); setTimeout(() => tour(0), 1200); } } catch (_) {} }
+  setInterval(tick, 3000); setTimeout(tick, 2000);
+  window.addEventListener("kb-lang", () => { try { card(); if (cur !== null) tour(cur); } catch (_) {} });
+  window.kbOnbReset = () => { try { localStorage.removeItem(key()); } catch (_) {} tick(); };
+})();
+</script>
 </body></html>
