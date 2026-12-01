@@ -5719,7 +5719,7 @@ function renderPresets() {
   try { renderPrPick(); renderPrSched(); } catch (_) {}
   const box = $("pr-list"); if (!box) return;
   const ps = presetsObj(), names = Object.keys(ps);
-  $("pr-count").textContent = names.length ? names.length + " محفوظ" : "لا يوجد";
+  $("pr-count").textContent = names.length ? window.L(names.length + " محفوظ", names.length + " saved") : window.L("لا يوجد", "None");
   box.innerHTML = names.length ? names.map((n, i) => '<div class="pr-item"><div><b>' + esc(n) + '</b><small><span>' + esc(presetSummary(ps[n])) + '</span> · <span>الجولة كل ' + esc(ps[n].loop_minutes || 60) + ' د</span></small></div><div class="acts">' +
     '<button type="button" class="btn" data-a="load" data-i="' + i + '">تحميل للتعديل</button><button type="button" class="btn" data-a="upd" data-i="' + i + '">تحديث من الأنشطة الحالية</button><button type="button" class="btn" data-a="ren" data-i="' + i + '">✏️ إعادة تسمية</button><button type="button" class="btn del" data-a="del" data-i="' + i + '">حذف</button></div></div>').join("")
     : '<p class="note">لا توجد إعدادات محفوظة. فعّل الأنشطة التي تريدها في الأسفل ثم اكتب اسماً واضغط «حفظ».</p>';
@@ -8887,6 +8887,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
 <style id="ux-tidy-v471">
 /* v471 (owner): every ❗ help button is gold, not red */
 .info-btn{font-size:0!important;color:transparent!important;display:inline-grid!important;place-items:center;border:1px solid rgba(243,194,74,.6)!important;background:rgba(243,194,74,.12)!important;padding:0!important}
+.info-btn svg.ki{display:none!important}
 .info-btn::before{content:"!";font:800 15px/1 system-ui,-apple-system,sans-serif;color:#f3c24a}
 .info-btn:hover{background:rgba(243,194,74,.22)!important}
 .ap-card b .info-btn::before,.kbar-sec .info-btn::before{font-size:11px}
