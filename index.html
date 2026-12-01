@@ -1936,6 +1936,19 @@ window.addEventListener("error", function(e) {
         <div class="qm-foot" hidden style="display:none"><label class="qm-master"><input type="checkbox" id="qm-on"> تشغيل مدير الطوابير</label><span class="sp"></span><button type="button" class="qm-save" id="qm-save">💾 حفظ وإرسال للبوت</button></div>
         <div class="msg" id="m-qm"></div>
       </section>
+      <section class="panel qm-card" id="cs-card" aria-label="مباني المدينة">
+        <div class="qm-head"><h2>🏛 مباني المدينة ومستوياتها</h2><span class="qm-at" id="cs-at">—</span><span class="sp"></span>
+          <button type="button" class="qm-btn qm-help" id="cs-info" title="ما هذا؟" aria-label="شرح مسح المدينة">❗ شرح</button><button type="button" class="qm-btn" id="cs-read" title="اطلب مسح المدينة الآن">↻ مسح الآن</button></div>
+        <div class="cs-grid" id="cs-grid"></div>
+        <div class="msg" id="m-cs"></div>
+      </section>
+      <style>
+        .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+        .cs-b{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid #ffffff1f;background:linear-gradient(160deg,#ffffff12,#ffffff06);font-size:13px}
+        .cs-b b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .cs-b i{font-style:normal;font-weight:700;color:#ffd56a;min-width:26px;text-align:center}
+        .cs-b i.unk{color:#9aa;font-weight:400}
+      </style>
       <section class="panel lv-card" id="lv-home" aria-label="البث المباشر">
         <div class="lv-head"><h2>📺 البث المباشر</h2><span class="lv-badge" data-lv="badge"><i></i><span>متوقف</span></span><span class="sp"></span><button type="button" data-lv="open">فتح بحجم كبير</button></div>
         <div class="lv-slot" id="lv-slot-home"></div>
@@ -5220,6 +5233,30 @@ function uxqTick() { const f = s => { s = Math.max(0, Math.round(s)); const h = 
     if (left <= 0) { el.textContent = "مكتمل ✓"; el.removeAttribute("data-end"); if (bar) bar.style.width = "100%"; el.parentElement.classList.add("done"); return; }
     el.textContent = "⏱ " + f(left); if (bar) bar.style.width = Math.max(0, Math.min(100, Math.round(100 * (1 - left / tot)))) + "%"; }); }
 setInterval(() => { try { uxqTick(); } catch (_) {} }, 1000);
+/* v463 (owner): city survey - every building of the current character with its level (bot action survey_city) */
+const CS_AR = { "City Hall": "قاعة المدينة", "Castle": "القلعة", "Academy": "الأكاديمية", "Alliance Center": "مركز التحالف", "Archery Range": "ميدان الرماية",
+  "Barracks": "الثكنات", "Stable": "الإسطبل", "Siege Workshop": "ورشة الحصار", "Hospital": "المستشفى", "Tavern": "الحانة", "Blacksmith": "الحداد",
+  "Scout Camp": "معسكر الكشافة", "Storehouse": "المخزن", "Trading Post": "مركز التجارة", "Builder's Hut": "كوخ البنّاء", "Shop": "المتجر",
+  "Courier Station": "محطة البريد", "Lyceum of Wisdom": "ليسيوم الحكمة", "Monument": "النصب", "Farm": "مزرعة", "Lumber Mill": "منشرة", "Quarry": "محجر",
+  "Goldmine": "منجم ذهب", "Wall": "السور", "Watchtower": "برج المراقبة", "Embassy": "السفارة", "Market": "السوق", "Bulletin Board": "لوحة الإعلانات", "Road": "طريق" };
+let csSig = "";
+function csRender(c) {
+  const g = $("cs-grid"); if (!g) return;
+  const b = c.buildings || {}, list = Array.isArray(b.list) ? b.list : [];
+  const sig = (b.char || "") + "|" + (b.at || "") + "|" + list.length;
+  if (sig === csSig) return; csSig = sig;
+  $("cs-at").textContent = list.length ? ((b.char || "") + " · " + (b.at || "")) : "لم يُمسح بعد";
+  g.innerHTML = "";
+  if (!list.length) { g.innerHTML = '<div class="hint">لم يقرأ البوت مباني هذه الشخصية بعد — اضغط «مسح الآن».</div>'; return; }
+  list.forEach(x => { const d = document.createElement("div"); d.className = "cs-b";
+    const n = document.createElement("b"); n.textContent = (typeof kbLang === "function" && kbLang() !== "ar") ? x.name : (CS_AR[x.name] || x.name); n.title = x.name;
+    const l = document.createElement("i"); if (x.level == null) { l.textContent = "؟"; l.className = "unk"; l.title = "المستوى لم يُقرأ"; } else l.textContent = x.level;
+    d.append(n, l); g.append(d); });
+}
+document.addEventListener("DOMContentLoaded", () => { try {
+  $("cs-read").onclick = () => sendSettings({ action_request: { id: stamp(), do: "survey_city" } }, "m-cs", $("cs-read"));
+  $("cs-info").onclick = () => setMsg("m-cs", "❗ مسح المدينة: عند أول دخول لكل شخصية (ثم كل أسبوع) يضغط البوت على نقاط في المدينة ويقرأ اسم كل مبنى ومستواه من الشريط الأزرق ويحفظ مكانه، فتجد باقي المهام المباني مباشرة. يأخذ نحو 5 دقائق. لا يضغط الفقاعات ولا أي زر، وأي نافذة تنفتح يغلقها. «؟» = المستوى لم يُقرأ.");
+} catch (_) {} });
 function renderCity(c) {
   const q = $("city-q"), m = $("city-m");
   if (!q || !m) return;
@@ -5406,6 +5443,7 @@ function applyStatus(s, cached) {
     $("f-next").textContent = s.state === "waiting" ? fmtTime(s.next_round) : "—";
     renderRes(s.resources, s.city);
     renderCity(s.city);
+    try { csRender(s.city || {}); } catch (_) {}
     try { renderConduct(s.city); } catch (_) {}
     try { renderSubStates(s.city || {}); } catch (_) {}
     try { renderWeekOrder(s.city || {}); } catch (_) {}
