@@ -8747,6 +8747,12 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   const RULES = ["الجدار مطلوب لكل ترقية لقاعة المدينة — رقِّه آخر شيء قبل القاعة مباشرة", "ابقِ مستشفى واحداً بمستوى القاعة والباقي حتى 3 مستويات أقل",
     "الأكاديمية أعلى ما يمكن (لا بحث أثناء ترقيتها — استعمل التسريع)", "مركز التحالف مبكراً في كل مستوى (مساعدات أكثر = بناء أسرع)",
     "المزارع والمناجم: واحد فقط من كل نوع إلى الحد، لا تصرف التسريعات عليها", "مركز التجارة: توقف عند 13 حتى تحتاجه للمستوى 25 (يحتاج 24)"];
+
+  const EN_B = {"الجدار": "Wall", "المستشفى": "Hospital", "معسكر الكشافة": "Scout Camp", "المخزن": "Storehouse", "الثكنات": "Barracks", "مركز التحالف": "Alliance Center", "الأكاديمية": "Academy", "ميدان الرماية": "Archery Range", "مركز التجارة": "Trading Post", "الإسطبل": "Stable", "ورشة الحصار": "Siege Workshop", "مخطط المعلم (Master's Blueprint)": "Master's Blueprint"}, GAIN_EN = {"5": "2nd march", "8": "Tier 2 troop research", "11": "3rd march", "16": "Tier 3 research", "17": "4th march, 64,000 troop capacity", "21": "Tier 4 research", "22": "5th march, 110,000 troop capacity", "25": "Max level and the road to Tier 5 troops"};
+  const ECON_EN = ["Masonry — 15% faster building (finish it first)", "Writing", "Engineering", "Mathematics — 15% faster research", "Then: gathering speed and load research (farm account: all economy research)"], MIL_EN = ["Tier 3 troops (T3)", "Finish the open military research before Camouflage", "Tier 4 troops: infantry, cavalry and archers (leave T4 siege for later)", "Combat Tactics + Defensive Formation + Herbal Medicine to the end", "Your main troop type's branch (archers, cavalry or infantry)", "Tier 5 troops (T5)"];
+  const CRY_EN = ["Days 1–10: no crystal research yet — raise the Crystal Mine to level 15 first", "Days 10–20: Fundamentals line: crystal production speed, then Kahar's Bone yield (before using Kahar's Bone items)", "After day 20: the military line — the Expert branch of your main troop type (Infantry / Cavalry / Archer Expert)", "Do not spread the military line over several troop types unless your crystal income is maxed"], RULES_EN = ["The Wall is needed for every City Hall upgrade — upgrade it last, right before the City Hall", "Keep one Hospital at City Hall level and the rest up to 3 levels lower", "Academy as high as possible (no research while it upgrades — use speedups)", "Alliance Center early on every level (more helps = faster building)", "Farms and mines: only one of each type to the cap, do not spend speedups on them", "Trading Post: stop at 13 until you need it for level 25 (needs 24)"];
+  const T = (ar, en) => (window.kbTr ? window.kbTr(ar, en) : ar), isAr = () => (document.documentElement.lang || 'ar') === 'ar';
+  const B = n => T(n, EN_B[n] || n), G = k => T(GAIN[k], GAIN_EN[k]), L = (ar, en) => ar.map((x, i) => T(x, en[i]));
   const li = a => "<ol style='margin:6px 0;padding-inline-start:20px'>" + a.map(x => `<li>${x}</li>`).join("") + "</ol>";
   function draw() {
     const home = document.getElementById("v-home"); if (!home) return;
@@ -8755,21 +8761,25 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     let st = null; try { st = (typeof lastStatus !== "undefined") ? lastStatus : null; } catch (_) {}
     const lvl = +((((st || {}).city || {}).ch_locks || {}).level || 0);
     let now = "";
-    if (lvl >= 25) now = "<p>🏆 قاعة المدينة في المستوى 25 — ركّز الآن على الأكاديمية والقلعة لقوات المستوى الخامس.</p>";
+    if (lvl >= 25) now = "<p>" + T("🏆 قاعة المدينة في المستوى 25 — ركّز الآن على الأكاديمية والقلعة لقوات المستوى الخامس.", "🏆 City Hall 25 — now focus on the Academy and the Castle for Tier 5 troops.") + "</p>";
     else if (lvl >= 1) {
       const nx = lvl + 1, req = CH[nx] || [];
-      now = `<p>مستواك الآن: <b>${lvl}</b> — الترقية التالية إلى <b>${nx}</b> تحتاج: ${req.length ? req.map(([n, l]) => `<b>${n} ${l}</b>`).join(" و") : "لا مبانٍ إضافية"}${GAIN[nx] ? ` · تفتح: ${GAIN[nx]}` : ""}</p>`;
+      const need = req.length ? req.map(([n, l]) => `<b>${B(n)} ${l}</b>`).join(T(" و", ", ")) : T("لا مبانٍ إضافية", "no extra buildings");
+      now = "<p>" + T(`مستواك الآن: <b>${lvl}</b> — الترقية التالية إلى <b>${nx}</b> تحتاج: ${need}`, `Your level: <b>${lvl}</b> — the next upgrade to <b>${nx}</b> needs: ${need}`)
+        + (GAIN[nx] ? T(" · تفتح: ", " · unlocks: ") + G(nx) : "") + "</p>";
       const ahead = Object.keys(GAIN).map(Number).filter(k => k > lvl).slice(0, 2);
-      if (ahead.length) now += `<p class="note">القادم المهم: ${ahead.map(k => `المستوى ${k}: ${GAIN[k]}`).join(" · ")}</p>`;
-    } else now = '<p class="note">يظهر مستواك وخطوتك التالية بعد أن يقرأ البوت مستوى قاعة المدينة.</p>';
-    const table = Object.entries(CH).map(([k, v]) => `<tr><td>${k}</td><td>${v.length ? v.map(([n, l]) => n + " " + l).join("، ") : "—"}</td><td>${GAIN[k] || ""}</td></tr>`).join("");
-    box.innerHTML = `<div class="panel-head"><h2>📈 مستشار الترقية</h2></div>${now}
-      <details><summary><b>🏰 أسرع طريق من قاعة المدينة 1 إلى 25</b></summary>${li(RULES)}
-        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>المستوى</th><th>المطلوب</th><th>يفتح</th></tr>${table}</table></div></details>
-      <details><summary><b>📚 أفضل ترتيب للأبحاث</b></summary><p class="note">اقتصادي أولاً:</p>${li(ECON)}<p class="note">ثم العسكري:</p>${li(MIL)}</details>
-      <details><summary><b>💎 أفضل ترتيب لأبحاث الكريستال (موسم الغزو)</b></summary>${li(CRY)}</details>
-      <p class="note" style="margin-top:6px">المصادر: AllClash، Heaven Guardian، Packsify — قد تتغير بعض الأرقام مع تحديثات اللعبة.</p>`;
+      if (ahead.length) now += `<p class="note">${T("القادم المهم: ", "Coming up: ")}${ahead.map(k => `${T("المستوى", "Level")} ${k}: ${G(k)}`).join(" · ")}</p>`;
+    } else now = '<p class="note">' + T("يظهر مستواك وخطوتك التالية بعد أن يقرأ البوت مستوى قاعة المدينة.", "Your level and next step show after the bot reads the City Hall level.") + '</p>';
+    const table = Object.entries(CH).map(([k, v]) => `<tr><td>${k}</td><td>${v.length ? v.map(([n, l]) => B(n) + " " + l).join(T("، ", ", ")) : "—"}</td><td>${GAIN[k] ? G(k) : ""}</td></tr>`).join("");
+    box.setAttribute("dir", isAr() ? "rtl" : "ltr");
+    box.innerHTML = `<div class="panel-head"><h2>📈 ${T("مستشار الترقية", "Upgrade advisor")}</h2></div>${now}
+      <details><summary><b>🏰 ${T("أسرع طريق من قاعة المدينة 1 إلى 25", "Fastest path from City Hall 1 to 25")}</b></summary>${li(L(RULES, RULES_EN))}
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>${T("المستوى", "Level")}</th><th>${T("المطلوب", "Needs")}</th><th>${T("يفتح", "Unlocks")}</th></tr>${table}</table></div></details>
+      <details><summary><b>📚 ${T("أفضل ترتيب للأبحاث", "Best research order")}</b></summary><p class="note">${T("اقتصادي أولاً:", "Economy first:")}</p>${li(L(ECON, ECON_EN))}<p class="note">${T("ثم العسكري:", "Then military:")}</p>${li(L(MIL, MIL_EN))}</details>
+      <details><summary><b>💎 ${T("أفضل ترتيب لأبحاث الكريستال (موسم الغزو)", "Best crystal research order (Season of Conquest)")}</b></summary>${li(L(CRY, CRY_EN))}</details>
+      <p class="note" style="margin-top:6px"><span>${T("المصادر:", "Sources:")}</span> <bdi dir="ltr">AllClash, Heaven Guardian, Packsify</bdi> — ${T("قد تتغير بعض الأرقام مع تحديثات اللعبة.", "some numbers may change with game updates.")}</p>`;
   }
+  window.addEventListener("kb-lang", () => { try { draw(); } catch (_) {} });
   let last = -1;
   setInterval(() => { try { const l = +((((typeof lastStatus !== "undefined" && lastStatus) || {}).city || {}).ch_locks || {}).level || 0; if (l !== last || !document.getElementById("adv-pn")) { last = l; draw(); } } catch (_) {} }, 4000);
   setTimeout(draw, 1500);
