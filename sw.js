@@ -1,4 +1,4 @@
-// GUIDE-20: Kingbot dashboard service worker - makes the panel installable and shows device notifications.
+// GUIDE-20: CrownBot dashboard service worker - makes the panel installable and shows device notifications.
 // v2 (fast start): the panel opens at once from the copy kept on the device, and the newest version is fetched
 // in the background. When it differs it is stored and the page is told ("kb-update") - the page reloads by itself
 // if nobody has touched it yet, otherwise it offers the update; the next open uses it anyway.
