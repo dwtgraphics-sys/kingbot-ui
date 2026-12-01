@@ -8296,6 +8296,12 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
         try { r.control = await ghGetJson(sv.control); } catch (_) {}
         if (!sv.legacy) try { r.info = await ghGetJson(`servers/${sv.id}/server.json`); } catch (_) {}
         try { r.brain = await ghGetJson(brainDir(sv) + "/brain.json"); } catch (_) {}     // BRAIN-01
+        try {                                   // the owner's decision shows at once, even before the bot (paused / offline) reads it
+          const bn = (r.control && r.control.brain_notes) || {}, inc = (r.brain && r.brain.incidents) || {};
+          Object.keys(bn).forEach(k => { const v = bn[k], i = inc[k];
+            if (i && v && /^(open|solved|ignored)$/.test(v.status) && String(v.at || "") > String(i.admin_at || "") && !(v.status === "solved" && String(i.last || "") > String(v.at || ""))) {
+              i.status = v.status; if (v.note) i.admin_note = v.note; } });
+        } catch (_) {}
         try { r.daily = await ghGetJson(`history/${sv.id}/daily_stats.json`); } catch (_) {}   // daily report
         out[sv.id] = r;
       }));
