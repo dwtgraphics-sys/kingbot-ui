@@ -3481,7 +3481,8 @@ const GROUPS = [
   { name: "المدينة", items: [
     { routine: "collect_city", icon: "castle", name: "جمع موارد المدينة", hint: "المزارع والمناشر والمحاجر" },
     { routine: "upgrade_city_hall", icon: "castle", name: "تطوير البناء", hint: "يطوّر قاعة المدينة، وقبلها كل مبنى تطلبه (الجدار، الحانة...) · بالموارد فقط، لا مجوهرات" },
-    { routine: "queue_manager", on: true, icon: "list", name: "مدير الطوابير (Queue Overview)", hint: "مهمة واحدة بدل: التدريب، العلاج، البناء، البحث، تبرعات التحالف، المواد، الكشافة · الإعدادات والمؤقتات في «مراقب الطوابير» بالصفحة الرئيسية · ❗ يستلم الجنود الجاهزين من الفقاعة فوق مبنى التدريب ثم يبدأ تدريباً جديداً" },
+    { routine: "queue_manager", on: true, icon: "list", name: "مدير الطوابير (Queue Overview)", hint: "مهمة واحدة بدل: التدريب، العلاج، البناء، تبرعات التحالف، المواد، الكشافة · الإعدادات والمؤقتات في «مراقب الطوابير» بالصفحة الرئيسية · ❗ يستلم الجنود الجاهزين من الفقاعة فوق مبنى التدريب ثم يبدأ تدريباً جديداً" },
+    { routine: "research", icon: "flask", name: "البحث (الأكاديمية)", hint: "مهمة مستقلة: عند فراغ الأكاديمية يبدأ بحثاً جديداً (التقنية التي تقترحها اللعبة أولاً) · ❗ فعّل «استخدام المسرعات» ليستخدم مسرعات البحث فقط · بالموارد فقط، لا INSTANT ولا مجوهرات" },
     { routine: "tavern", on: true, icon: "beer", name: "صناديق الحانة المجانية", hint: "الفضي (10/10 يومياً) والذهبي وصندوق المعدات · المجانية فقط، لا يستخدم المفاتيح ولا المجوهرات" },
     { routine: "tavern_legendary", on: true, icon: "beer", name: "صندوق الحانة الأسطوري", hint: "مرة واحدة بداية كل يوم وفقط إذا كان مجانياً"  } ] },
   { name: "التحالف", items: [
@@ -3572,6 +3573,22 @@ const OPTS = {
           { k: "siege_tier", type: "select", label: "مستوى وحدات الحصار", def: "4", choices: [["1", "المستوى 1"], ["2", "المستوى 2"], ["3", "المستوى 3"], ["4", "المستوى 4"], ["5", "المستوى 5"]] },
           { k: "fast", type: "check", label: "التدريب السريع (استخدام التسريعات)", def: false },
           { k: "use_bag", type: "check", label: "إذا طلبت اللعبة موارد لإكمال التدريب: استخدام الموارد من الحقيبة", def: false }],
+  queue_manager: [   // v446: the sections of the queue task can be switched here again (they had no switch anywhere)
+    { k: "train", type: "check", label: "⚔️ تدريب القوات", def: true },
+    { k: "inf_tier", type: "select", label: "مستوى المشاة", def: "4", choices: [["1", "T1"], ["2", "T2"], ["3", "T3"], ["4", "T4"], ["5", "T5"]] },
+    { k: "arch_tier", type: "select", label: "مستوى الرماة", def: "4", choices: [["1", "T1"], ["2", "T2"], ["3", "T3"], ["4", "T4"], ["5", "T5"]] },
+    { k: "cav_tier", type: "select", label: "مستوى الفرسان", def: "4", choices: [["1", "T1"], ["2", "T2"], ["3", "T3"], ["4", "T4"], ["5", "T5"]] },
+    { k: "siege_tier", type: "select", label: "مستوى الحصار", def: "4", choices: [["1", "T1"], ["2", "T2"], ["3", "T3"], ["4", "T4"], ["5", "T5"]] },
+    { k: "fast", type: "check", label: "مسرعات التدريب (مسرعات التدريب فقط)", def: false },
+    { k: "use_bag", type: "check", label: "موارد الحقيبة عند نقص الموارد", def: false },
+    { k: "heal", type: "check", label: "➕ علاج الجرحى", def: true },
+    { k: "heal_speedups", type: "check", label: "مسرعات العلاج", def: false },
+    { k: "build", type: "check", label: "🔨 البناء (طابورا البناء 1 و2)", def: false },
+    { k: "build_mode", type: "select", label: "نوع البناء", def: "smart", choices: [["smart", "ذكي (قاعة المدينة ومتطلباتها)"], ["all", "كل المدينة"]] },
+    { k: "build_speedups", type: "check", label: "مسرعات البناء (مسرعات البناء فقط)", def: false },
+    { k: "donate", type: "check", label: "🛡 تبرعات التحالف", def: true },
+    { k: "materials", type: "check", label: "💎 إنتاج المواد", def: false },
+    { k: "scout", type: "check", label: "🔭 الكشافة", def: false }],
   research: [{ k: "focus", type: "select", label: "قسم البحث", def: "balanced", choices: [["economy", "الاقتصاد (العلوم)"], ["military", "الحرب"], ["balanced", "متعادل (الاثنين بالتناوب)"]] },
              { k: "speedups", type: "check", label: "استخدام المسرعات (مسرعات البحث فقط)", def: false },
              { k: "use_bag", type: "check", label: "استخدام الموارد من الحقيبة لسداد المتبقي لإكمال البحث", def: false }],
@@ -7220,7 +7237,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     ["donate", "🛡 تبرعات التحالف"], ["materials", "💎 إنتاج المواد"], ["scout", "🔭 الكشافة"]];
   let qm = null, tickT = null;
   // ---- the one task (migrated from the old separate tasks) ----
-  const OLD = { train: "train", heal: "heal", build: "build_upgrade", research: "research", donate: "alliance_tech", materials: "materials", scout: "scout" };
+  const OLD = { train: "train", heal: "heal", build: "build_upgrade", donate: "alliance_tech", materials: "materials", scout: "scout" };   // v446: research is a task of its own again
   function qmTask() {
     let t = settings.tasks.find(x => x.routine === "queue_manager");
     if (t && t.train === undefined) { settings.tasks = settings.tasks.filter(x => x !== t); const on = t.enabled; t = null; qmTask().enabled = on !== false; return qmTask(); }
@@ -7229,12 +7246,20 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
       const on = (r, d) => { const x = old(r); return x ? x.enabled !== false : d; };
       const tr = old("train") || {}, he = old("heal") || {}, bu = old("build_upgrade") || {}, re = old("research") || {}, ma = old("materials") || {};
       t = { routine: "queue_manager", enabled: true, train: on("train", true), heal: on("heal", true), build: on("build_upgrade", false),
-        research: on("research", true), donate: on("alliance_tech", true), materials: on("materials", false), scout: on("scout", false), donate_min: 10,
+        research: false, donate: on("alliance_tech", true), materials: on("materials", false), scout: on("scout", false), donate_min: 10,
         inf_tier: tr.inf_tier || "4", arch_tier: tr.arch_tier || "4", cav_tier: tr.cav_tier || "4", siege_tier: tr.siege_tier || "4",
         fast: !!tr.fast, use_bag: !!tr.use_bag, heal_speedups: !!he.speedups, build_mode: bu.mode || "smart", build_speedups: !!bu.speedups,
-        focus: re.focus || "balanced", research_speedups: !!re.speedups, mat_kinds: ma.kinds || ["leather", "ore", "ebony", "bone"] };
+        mat_kinds: ma.kinds || ["leather", "ore", "ebony", "bone"] };
       settings.tasks = settings.tasks.filter(x => !Object.values(OLD).concat(["train_troops", "read_queues"]).includes(x.routine));
       settings.tasks.push(t);
+    }
+    if (t.research !== false || t.research_speedups !== undefined) {      // v446 (owner): research moved out into its own task
+      let r = settings.tasks.find(x => x.routine === "research");
+      const was = t.research === true;
+      if (!r) { r = { routine: "research", times: 1, enabled: was, focus: t.focus || "balanced", speedups: !!t.research_speedups, use_bag: false }; settings.tasks.push(r); }
+      else if (was) { r.enabled = true; if (t.focus) r.focus = t.focus; if (t.research_speedups) r.speedups = true; }
+      t.research = false; delete t.research_speedups;
+      if (was) setTimeout(() => { try { renderActs(); } catch (_) {} }, 0);
     }
     return t;
   }
