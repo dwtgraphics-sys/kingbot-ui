@@ -6252,11 +6252,104 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
   const fmt = t => { if (!t) return "—"; const d = new Date(t); return isNaN(d) ? "—" : d.toLocaleString(KBLOC(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
   const msg = (id, t, k) => { const el = $g(id); if (el) { el.textContent = t || ""; el.className = "msg" + (k ? " " + k : ""); } };
 
+  /* DB-01: shared accounts database (Supabase). The browser never reads the tables: it calls the kb_* functions of
+     db/crownbot_accounts.sql, which give a customer his own row only and the owner/admin every row. The object below
+     looks like the old `db` (doc().get() / .set()), so the rest of this file works as before. The key is the project's
+     publishable key (made for browsers). */
+  const KBDB = { url: "https://zapbfxomxswmgbjvhtom.supabase.co", key: "sb_publishable_q42uahZowV-weH2-4u7bCQ_m_Jb0dWk" };
+  function kbRemote() {
+    const TOK = "kb_db_tok"; let tok = ls.get(TOK), cache = null, cacheAt = 0, base = {}, baseAdmin = "null";
+    const rpc = async (fn, args) => {
+      let r; try { r = await fetch(KBDB.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KBDB.key, "Content-Type": "application/json" }, body: JSON.stringify(args) }); }
+      catch (_) { const e = new Error("تعذّر الاتصال بقاعدة الحسابات. تحقق من الإنترنت وحاول مرة أخرى."); e.code = "unavailable"; throw e; }
+      if (!r.ok) { let t = ""; try { t = (await r.text()).slice(0, 160); } catch (_) {} try { console.warn("[kb-db]", fn, r.status, t); } catch (_) {}
+        const e = new Error(r.status === 404 ? "قاعدة الحسابات غير مهيّأة بعد (شغّل ملف SQL)." : "قاعدة الحسابات: خطأ " + r.status); e.code = r.status >= 500 ? "unavailable" : "db"; e.status = r.status; throw e; }
+      const t = await r.text(); return t ? JSON.parse(t) : null;
+    };
+    const copy = o => JSON.parse(JSON.stringify(o));
+    const setData = d => { cache = d && Array.isArray(d.users) ? d : { users: [] }; cacheAt = Date.now(); base = {};
+      cache.users.forEach(x => { base[norm(x.u)] = JSON.stringify(x); }); baseAdmin = JSON.stringify(cache.admin || null); };
+    const drop = () => { tok = null; ls.del(TOK); setData(null); };
+    const self = () => (cache && cache.users.find(x => x.salt && !x.ph)) || null;
+    const isStaff = () => { const m = self(); return !!(m && (m.role === "owner" || m.role === "admin")) || !!(cache && cache.admin && cache.admin.salt); };
+    const realHash = x => !!x && /^[0-9a-f]{64}$/.test(String(x.hash || "")) && /^[0-9a-f]{16,64}$/.test(String(x.salt || ""));
+    const signed = r => { tok = r.token; ls.set(TOK, tok); setData(r.data); };
+    return {
+      kb: true,
+      // false while the SQL file has not been run in the project (the functions do not exist): the old browser store is used
+      async ready() { try { await rpc("kb_peek", { p_u: "", p_email: "" }); return true; } catch (e) { return !(e && e.status === 404); } },
+      // before the login / create checks: sign in on the server, or fetch what "create" needs to know
+      async pre(mode, u, p, mail) {
+        if (mode === "create") {
+          const k = await rpc("kb_peek", { p_u: u, p_email: mail }); tok = null; ls.del(TOK);
+          const users = []; if (k && k.count > 0) users.push({ u: "\u0001first", role: "owner", ph: 1 });
+          if (k && k.u_taken) users.push({ u, ph: 1 }); if (k && k.mail_taken) users.push({ u: "\u0001mail", email: mail, ph: 1 });
+          cache = { users }; cacheAt = Date.now(); base = {}; baseAdmin = "null"; return;
+        }
+        const salt = await rpc("kb_salt", { p_u: u });
+        if (salt) {
+          const r = await rpc("kb_login", { p_u: u, p_hash: await hashPw(p, salt) });
+          if (r && r.error === "locked") throw new Error("محاولات كثيرة. انتظر 5 دقائق ثم حاول مرة أخرى.");
+          if (r && r.token) signed(r); else drop();
+          return;
+        }
+        // not in the database yet: an account that was kept in THIS browser moves there on its first sign-in
+        drop();
+        const l = ls.get(LOCAL), la = l && Array.isArray(l.users) && l.users.find(x => norm(x.u) === norm(u));
+        if (!la || !realHash(la) || (await hashPw(p, la.salt)) !== la.hash) return;
+        const r = await rpc("kb_register", { p_row: Object.assign({}, la, { email: la.email || (norm(la.u) + "@local.crownbot.app") }) });
+        if (!r || !r.token) return;
+        signed(r);
+        if (self() && self().role === "owner") {                    // the owner brings the rest of this browser's accounts
+          const rest = l.users.filter(x => x !== la && realHash(x));
+          try { await rpc("kb_admin_save", { p_tok: tok, p_rows: rest, p_deleted: [], p_admin: l.admin && realHash(l.admin) ? l.admin : null });
+            const d = await rpc("kb_me", { p_tok: tok }); if (d) setData(d); } catch (e) { console.warn("[kb-db] move", e); }
+        }
+      },
+      out() { const t = tok; drop(); if (t) rpc("kb_logout", { p_tok: t }).catch(() => {}); },
+      doc() { return {
+        async get() {
+          if (cache && cache.users.some(x => x.ph)) return { exists: true, data: () => copy(cache) };   // "create" in progress
+          if (!tok) { setData(null); return { exists: true, data: () => copy(cache) }; }
+          if (!cache || Date.now() - cacheAt > 4000) { const d = await rpc("kb_me", { p_tok: tok }); if (d) setData(d); else drop(); }
+          return { exists: true, data: () => copy(cache) };
+        },
+        async set(body) {
+          const users = ((body && body.users) || []).filter(x => !x.ph);
+          if (!tok) {                                                // a new account
+            const nu = users.find(realHash); if (!nu) throw new Error("no session");
+            const r = await rpc("kb_register", { p_row: nu });
+            if (!r || !r.token) throw new Error((r && r.error) || "register");
+            signed(r); return;
+          }
+          if (isStaff()) {
+            const changed = users.filter(x => JSON.stringify(x) !== base[norm(x.u)]);
+            let gone = Object.keys(base).filter(k => !users.some(x => norm(x.u) === k));
+            if (gone.length > 1) { console.warn("[kb-db] refusing to delete", gone.length, "accounts in one save"); gone = []; }   // a stale page must never empty the list
+            const adm = body.admin && realHash(body.admin) && JSON.stringify(body.admin) !== baseAdmin ? body.admin : null;
+            if (changed.length || gone.length || adm) {
+              const r = await rpc("kb_admin_save", { p_tok: tok, p_rows: changed, p_deleted: gone, p_admin: adm });
+              if (!r || r.error) { if (r && r.error === "auth") drop(); throw new Error((r && r.error) || "save"); }
+            }
+          } else {
+            const m = self(), row = m && users.find(x => norm(x.u) === norm(m.u)); if (!row) throw new Error("no row");
+            if (JSON.stringify(row) !== base[norm(row.u)]) {
+              const r = await rpc("kb_save_self", { p_tok: tok, p_row: row });
+              if (!r || r.error) { if (r && r.error === "auth") drop(); throw new Error((r && r.error) || "save"); }
+            }
+          }
+          const nb = { users: copy(users) }; if (body.admin) nb.admin = copy(body.admin); else if (cache && cache.admin) nb.admin = cache.admin;
+          setData(nb);
+        }
+      }; }
+    };
+  }
+
   async function load() {
     if (db) {
       try { const sn = await db.doc(DOC).get(); const d = sn.exists ? sn.data() : null;
         accounts = { users: Array.isArray(d && d.users) ? d.users.map(u => Object.assign({}, u)) : [] }; if (d && d.admin && d.admin.hash) accounts.admin = Object.assign({}, d.admin); store = "db"; return; }
-      catch (e) { console.warn("accounts db read failed", e); }
+      catch (e) { console.warn("accounts db read failed", e); if (db.kb) { accounts = { users: [] }; store = "db"; return; } }
     }
     const l = ls.get(LOCAL); accounts = { users: Array.isArray(l && l.users) ? l.users : [] }; if (l && l.admin && l.admin.hash) accounts.admin = l.admin; store = "local";
   }
@@ -6473,6 +6566,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     else if (p.length < 6) { msg("m-kg", "كلمة المرور 6 أحرف على الأقل.", "err"); return; }
     btn.disabled = true; msg("m-kg", "جارٍ التحقق…");
     try {
+      if (db && db.kb) await db.pre(mode, u, p, mail);              // DB-01: sign in on the server / ask what "create" needs
       await load();
       if (mode === "create") {
         if (RESERVED.test(u.trim())) { msg("m-kg", "هذا الاسم محجوز. اختر اسم مستخدم آخر.", "err"); return; }
@@ -6494,7 +6588,8 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
         }
         accounts.users.push(acc);
         if (!(await save())) { accounts.users.pop(); msg("m-kg", "تعذّر حفظ الحساب. حاول مرة أخرى.", "err"); return; }
-        await startSession(acc, $g("kg-rem").checked);
+        let made = acc; if (db && db.kb) { await load(); made = find(u) || acc; }
+        await startSession(made, $g("kg-rem").checked);
         if (mailNote) { mailNote = false; setTimeout(kbToastMail, 900); }
       } else {
         const acc = find(u);
@@ -6711,6 +6806,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     if (silent !== true && !confirm("تسجيل الخروج من لوحة التحكم؟")) return;
     $g("kb-welcome").hidden = true; const bv = $g("kbw-bg"); if (bv) { bv.pause(); bv.removeAttribute("src"); }
     ls.del(SESS); try { sessionStorage.removeItem(SESS); } catch (_) {}
+    if (db && db.kb) { try { db.out(); } catch (_) {} }
     me = null; $g("kg-u").value = ""; msg("m-kg", "تم تسجيل الخروج.", "ok"); setTimeout(() => { if (!me) showPublic(); }, 0);
     applyOwnerGate(); const ac = $g("acc-admin"); if (ac) ac.hidden = true; const sb = $g("acc-subs"); if (sb) sb.hidden = true;
     if (typeof showView === "function") showView("v-home");
@@ -6830,6 +6926,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
   lock(); setMode("login"); $g("kg-go").disabled = true; msg("m-kg", "جارٍ التحقق…");
   (async () => {
     try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (_) { db = null; }
+    if (!db && KBDB.url && KBDB.key && !/[?&]localdb=1/.test(location.search)) { const rdb = kbRemote(); if (await rdb.ready()) db = rdb; }   // DB-01
     await load();
     const s = readSession();
     $g("kg-go").disabled = false; msg("m-kg", "");
