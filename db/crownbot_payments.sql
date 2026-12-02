@@ -55,8 +55,10 @@ begin
   if p_id is null or p_id = '' then return jsonb_build_object('ok', false, 'error', 'no_id'); end if;
   if exists (select 1 from kb_payments where wh_id = p_id) then return jsonb_build_object('ok', true, 'dup', true); end if;
 
-  if un <> '' then select * into a from kb_accounts where u_norm = un; end if;
-  if a.u_norm is null and em <> '' then select * into a from kb_accounts where email_norm = em order by created limit 1; end if;
+  -- FOR UPDATE: Dodo sends subscription.active and subscription.renewed together for the first payment;
+  -- the row lock makes them run one after the other so the second sees the first
+  if un <> '' then select * into a from kb_accounts where u_norm = un for update; end if;
+  if a.u_norm is null and em <> '' then select * into a from kb_accounts where email_norm = em order by created limit 1 for update; end if;
   select * into pp from kb_pay_products where product_id = prod;
 
   if t not like 'subscription.%' then
@@ -75,7 +77,9 @@ begin
 
   if t in ('subscription.active', 'subscription.renewed') then
     k := sub || ':' || case when t = 'subscription.renewed' then coalesce(d ->> 'payment_id', p_id) else 'active' end;
-    if exists (select 1 from kb_payments where pay_key = k) then
+    -- one paid period per subscription per 2 days: the first payment arrives as active + renewed
+    if exists (select 1 from kb_payments where pay_key = k)
+       or exists (select 1 from kb_payments where sub_id = sub and sub <> '' and pay_key is not null and at > now() - interval '2 days') then
       insert into kb_payments (wh_id, type, u_norm, sub_id, product, ok, note, body)
         values (p_id, t, a.u_norm, sub, prod, true, 'period already applied', p_evt);
       return jsonb_build_object('ok', true, 'dup', true);
