@@ -17,7 +17,9 @@ create table if not exists public.kb_pay_products (
 );
 insert into public.kb_pay_products (product_id, tier, days, mode) values
   ('pdt_0NtEkiVIzjMZ7jxCMTqLT', 'solo',               30, 'test'),   -- CrownBot Solo - Monthly
-  ('pdt_0NtEl2GPVtQJXfbq20z6x', 'solo_leader_bundle', 30, 'test')    -- CrownBot Solo + Leader - Monthly
+  ('pdt_0NtEl2GPVtQJXfbq20z6x', 'solo_leader_bundle', 30, 'test'),   -- CrownBot Solo + Leader - Monthly
+  ('pdt_0NtEuGa3lPSqE4YYpWvu7', 'solo',               30, 'live'),   -- CrownBot Solo - Monthly (14.99$)
+  ('pdt_0NtEv3VTARfM75md0WnHm', 'solo_leader_bundle', 30, 'live')    -- CrownBot Solo + Leader - Monthly (19.99$)
 on conflict (product_id) do update set tier = excluded.tier, days = excluded.days, mode = excluded.mode;
 
 create table if not exists public.kb_payments (
