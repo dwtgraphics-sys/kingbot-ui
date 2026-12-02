@@ -1392,6 +1392,22 @@ pre.log{max-width:100%;box-sizing:border-box;font-size:12.5px;max-height:520px}
 </style>
 <style id="v378-sub-on">.sub-on{margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.5;color:var(--muted,#cfc6b6)}
 .ehx-r input:disabled+span{opacity:.45}</style>
+<style id="kb-unify">
+/* one type scale and one button feel for the whole panel: headings Readex Pro, text IBM Plex Sans Arabic */
+:root { --kb-f-head: "Readex Pro", "IBM Plex Sans Arabic", Tahoma, sans-serif; --kb-f-text: "IBM Plex Sans Arabic", Tahoma, "Segoe UI", sans-serif; }
+body, input, select, textarea { font-family: var(--kb-f-text); }
+h1, h2, h3, h4, .chip, .tab { font-family: var(--kb-f-head); }
+button, .btn { font-family: var(--kb-f-head) !important; }
+.panel h2, .panel-head h2 { font-size: 18px !important; line-height: 1.35; }
+.panel h3 { font-size: 16px !important; line-height: 1.4; }
+.panel p, .panel .note, .panel .hint { line-height: 1.7; }
+.btn { font-size: 14px !important; min-height: 42px; }
+button, .btn, .info-btn, .qm-btn, .acc-btn, .kbw-btn, [role="button"] { transition: transform .12s ease, filter .12s ease, box-shadow .12s ease, background-color .12s ease; -webkit-tap-highlight-color: transparent; }
+button:active:not(:disabled), .btn:active:not(:disabled), [role="button"]:active { transform: scale(.96); filter: brightness(1.12); }
+button:focus-visible, .btn:focus-visible { outline: 2px solid #e8c15a; outline-offset: 2px; }
+@media (hover: hover) { button:hover:not(:disabled):not(.btn) { filter: brightness(1.1); } }
+@media (prefers-reduced-motion: reduce) { button, .btn, [role="button"] { transition: none; } button:active, .btn:active { transform: none; } }
+</style>
 </head>
 
 <script>
@@ -1922,7 +1938,7 @@ window.addEventListener("error", function(e) {
           <div class="acc-stat"><small>القوة</small><b id="ac-power">4,202,062</b></div>
           <div class="acc-stat"><small>نقاط القتل (KP)</small><b id="ac-kp">584,567</b></div>
         </div>
-        <div class="acc-stat acc-cond"><div><small>اليوم في البوت</small><b id="ac-cond">0</b><span id="ac-cond-l">ضعيف</span></div>
+        <div class="acc-stat acc-cond"><div><small>السلوك (Conduct)</small><b id="ac-cond">—</b><span id="ac-cond-l"></span><small id="ac-cond-at" style="display:block;opacity:.7"></small></div>
           <svg viewBox="0 0 120 70" class="gauge" aria-hidden="true">
             <path d="M12 62 A48 48 0 0 1 32 22" stroke="#e57373"></path><path d="M36 19 A48 48 0 0 1 72 14" stroke="#ffb74d"></path>
             <path d="M76 15 A48 48 0 0 1 100 30" stroke="#e6d36b"></path><path d="M103 34 A48 48 0 0 1 108 62" stroke="#81c995"></path>
@@ -2022,7 +2038,7 @@ window.addEventListener("error", function(e) {
         </div>
         <div class="mr-list" id="mr-list"></div>
       </section>
-      <section class="panel" aria-labelledby="cond-h">
+      <section class="panel" aria-labelledby="cond-h" hidden style="display:none">   <!-- merged into the gauge on the account card -->
         <div class="panel-head">
           <h2 id="cond-h">السلوك (Conduct)</h2>
           <span class="slug" id="cond-s">—</span>
@@ -5599,10 +5615,14 @@ window.renderAccount = window.renderAccount = function renderAccount() {
   $("ac-vip").textContent = "VIP " + (p.vip || "—");
   $("ac-tag").textContent = p.tag || "—"; $("ac-al").textContent = p.alliance || "—";
   $("ac-power").textContent = fmtInt(p.power); $("ac-kp").textContent = fmtInt(p.kp);
-  const h = Array.isArray(c.history) && c.history.length ? c.history[c.history.length - 1] : null;
-  const score = h ? Math.min(100, (+h.barb || 0) * 2 + ((+h.rally || 0) + (+h.rally_join || 0)) * 10 + Math.min(40, (+h.gems || 0) / 30)) : null;
+  // one Conduct display (the gauge): the game's Conduct score, read by the bot by itself about every 2 hours
+  const cdv = c.conduct ? (c.conduct.value != null ? c.conduct.value : c.conduct.score) : (p.conduct != null ? p.conduct : null);
+  const score = cdv == null || isNaN(+cdv) ? null : Math.max(0, Math.min(100, +cdv));
+  const cstop = (typeof lastStatus === "object" && lastStatus && lastStatus.conduct_stop) || null;
+  let slim = 80; try { slim = Number(taskOf("conduct_watch").stop_below) || 80; } catch (_) {}
   $("ac-cond").textContent = score == null ? "—" : Math.round(score);
-  $("ac-cond-l").textContent = score == null ? "" : score >= 80 ? "ممتاز" : score >= 50 ? "جيد" : score >= 20 ? "متوسط" : "ضعيف";
+  $("ac-cond-l").textContent = score == null ? L("لم يُقرأ بعد", "not read yet") : cstop || score <= slim ? L("خطر · البوت متوقف", "danger · bot stopped") : score >= 100 ? L("ممتاز", "excellent") : score >= 90 ? L("جيد", "good") : L("تنبيه", "warning");
+  if ($("ac-cond-at")) $("ac-cond-at").textContent = (c.conduct && c.conduct.read_at ? L("آخر قراءة: ", "last read: ") + c.conduct.read_at + " · " : "") + L("يتوقف تلقائياً عند ", "stops by itself at ") + slim;
   const a = Math.PI * (1 - (score || 0) / 100), nx = 60 + 36 * Math.cos(a), ny = 60 - 36 * Math.sin(a);
   $("ac-needle").setAttribute("x2", nx.toFixed(1)); $("ac-needle").setAttribute("y2", ny.toFixed(1));
 }
@@ -8025,7 +8045,8 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     ["pointerdown", "keydown", "input"].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
     navigator.serviceWorker.addEventListener("message", e => {
       if (!e.data || e.data.type !== "kb-update") return;
-      if (!touched && Date.now() - t0 < 15000) { location.reload(); return; }      // nothing done yet: just reload
+      // no automatic reload any more: it restarted the page (and the intro video) in the middle of opening, sometimes
+      // more than once. The new version is already stored: the button below loads it, and so does the next open.
       if (document.getElementById("kb-upd")) return;
       const b = document.createElement("button"); b.id = "kb-upd"; b.type = "button";
       b.textContent = (window.L ? L("🔄 نسخة جديدة من اللوحة جاهزة — اضغط للتحديث") : "🔄 نسخة جديدة من اللوحة جاهزة — اضغط للتحديث");
@@ -8787,8 +8808,8 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
         <button type="button" data-gm="" class="btn ghost" style="margin-top:6px">إلغاء</button></div>`;
       document.body.appendChild(d);
     }
-    d.hidden = false;
-    d.onclick = e => { const b = e.target.closest("[data-gm]"); if (!b && e.target !== d) return; d.hidden = true; cb(b ? b.dataset.gm : ""); };
+    d.style.display = "grid";                       // the inline display:grid beat [hidden]: the dialog never closed
+    d.onclick = e => { const b = e.target.closest("[data-gm]"); if (!b && e.target !== d) return; d.style.display = "none"; cb(b ? b.dataset.gm : ""); };
   }
   function apply(t, k) {
     t.gem_mode = k;
