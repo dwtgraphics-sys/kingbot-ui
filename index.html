@@ -1407,6 +1407,9 @@ window.__LREV = new Map();   // v378: text L() produced -> its Arabic, so a late
 window.L = (ar, en) => { const l = window.kbLang(); if (l === "ar") return ar; const out = (l === "en" || !window.kbTr) ? en : window.kbTr(ar, en); try { const k = String(out).trim(); if (k && ar && window.__LREV.size < 5000) window.__LREV.set(k, String(ar).trim()); } catch (_) {} return out; };   // v367: other languages translate the Arabic text, English is the fallback
 
 window.addEventListener("error", function(e) {
+  // "Script error." with no line is the browser hiding an error from outside this page (an extension, a content blocker or the
+  // in-app browser) - there is nothing in the panel to fix and nothing for the customer to see, so it is only logged.
+  if (e && e.message === "Script error." && !e.lineno) { try { console.warn("ignored outside script error"); } catch (_) {} return; }
   let b = document.getElementById("kb-err-banner");
   if (!b) {
     b = document.createElement("div");
@@ -1414,7 +1417,7 @@ window.addEventListener("error", function(e) {
     b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:999999;background:#b91c1c;color:#fff;padding:10px;font:12px monospace;direction:ltr;word-break:break-all;";
     document.body.appendChild(b);
   }
-  b.textContent = "JS ERROR: " + e.message + " (line " + e.lineno + ")";
+  b.textContent = "JS ERROR: " + e.message + " (" + String(e.filename || "").split("/").pop() + ":" + e.lineno + ")";
 });
 </script>
 
