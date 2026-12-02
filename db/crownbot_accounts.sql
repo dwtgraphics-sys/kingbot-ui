@@ -27,6 +27,19 @@ create table if not exists public.kb_sessions (
   exp      timestamptz not null
 );
 
+-- public settings every visitor may read (plans, community links, live limits, referral reward). The rows are
+-- copies of kingbot-syn/config/*.json, which visitors cannot read because that repository is private.
+create table if not exists public.kb_config (
+  k       text primary key,
+  v       jsonb not null,
+  updated timestamptz not null default now()
+);
+alter table public.kb_config enable row level security;
+insert into public.kb_config (k, v) values ('referral', '{"on": true, "referrer_days": 7, "new_days": 3}'::jsonb) on conflict (k) do nothing;
+insert into public.kb_config (k, v) values ('plans', $cfg${"_doc": "PLAN-01: subscription tiers and what each one may run. 1 slot = 1 device running 1 game account. Prepaid monthly, no auto-renewal. The admin sets a slot's tier in servers/<id>/control.json \"plan\" (and server.json client.tier). The bot skips activities the slot's tier does not include and logs why. routine = the bot task key; null = not built yet (shown as 'قريباً').", "version": 1, "billing": {"currency": "USD", "period": "month", "prepaid": true, "auto_renew": false, "slot": "1 slot = 1 device running 1 game account"}, "tiers": {"solo": {"name": "Solo", "name_ar": "سولو", "price": 25, "slots": 1, "groups": ["solo"], "features": ["live_screen", "web_panel", "smart_scheduler"]}, "leader": {"name": "Leader", "name_ar": "القائد", "price": 25, "slots": 1, "groups": ["leader"], "features": ["live_screen", "web_panel", "smart_scheduler"]}, "solo_leader_bundle": {"name": "Solo + Leader", "name_ar": "سولو + القائد", "price": 45, "compare_at": 50, "best_value": true, "slots": 1, "groups": ["solo", "leader"], "features": ["live_screen", "web_panel", "smart_scheduler"]}, "group": {"name": "Group", "name_ar": "المجموعات", "price": null, "custom": true, "slots": "custom", "groups": ["solo", "leader"], "features": ["live_screen", "web_panel", "smart_scheduler", "multi_slot", "dedicated_server", "dedicated_support", "setup_help"]}, "farms": {"name": "Farms", "name_ar": "باقة المزارع", "price": null, "custom": true, "slots": 1, "groups": ["solo"], "only": ["gather", "collect_city", "attack_barbarians", "alliance_flag", "tavern", "tavern_legendary", "daily_objectives", "daily_rewards", "vip_chests"], "features": ["live_screen", "web_panel"]}}, "default_tier": "solo_leader_bundle", "activities": {"solo": [{"id": "gather_resources", "name": "Gather Resources", "name_ar": "جمع الموارد", "routine": "gather"}, {"id": "gather_gems", "name": "Gather Gems", "name_ar": "جمع الجواهر", "routine": "gather_gems"}, {"id": "chain_barbarians", "name": "Chain Barbarians", "name_ar": "سلسلة البرابرة", "routine": "attack_barbarians"}, {"id": "attack_barbarians", "name": "Attack Barbarians", "name_ar": "مهاجمة البرابرة", "routine": "attack_barbarians"}, {"id": "attack_baulur", "name": "Attack Baulur", "name_ar": "مهاجمة باولور", "routine": null}, {"id": "attack_marauders", "name": "Attack Marauders", "name_ar": "مهاجمة المغيرين", "routine": null}, {"id": "join_rally", "name": "Join Rally", "name_ar": "الانضمام للحشود", "routine": "join_rally"}, {"id": "rally_forts", "name": "Open Rally Forts", "name_ar": "حشد على حصون البرابرة", "routine": "rally_fort"}, {"id": "auto_shield", "name": "Auto Shield", "name_ar": "الدرع التلقائي", "routine": "auto_shield"}, {"id": "fill_pass", "name": "Fill Pass", "name_ar": "ملء الممر", "routine": null}, {"id": "sunset_canyon", "name": "Sunset Canyon", "name_ar": "وادي الغروب", "routine": "sunset_canyon"}, {"id": "lost_canyon", "name": "Lost Canyon", "name_ar": "الوادي المفقود", "routine": "lost_canyon"}, {"id": "city_upgrade", "name": "City Upgrade", "name_ar": "تطوير المدينة", "routine": "build_upgrade"}, {"id": "research", "name": "Technology Research", "name_ar": "البحث العلمي", "routine": "research"}, {"id": "train_troops", "name": "Train Troops", "name_ar": "تدريب القوات", "routine": "train"}, {"id": "heal_troops", "name": "Healing Troops", "name_ar": "علاج القوات", "routine": "heal"}, {"id": "materials", "name": "Materials Production", "name_ar": "إنتاج المواد", "routine": "materials"}, {"id": "crystal_production", "name": "Crystal Production", "name_ar": "إنتاج الكريستال", "routine": null}, {"id": "crystal_research", "name": "Crystal Research", "name_ar": "أبحاث الكريستال", "routine": null}, {"id": "collect_city", "name": "Collect City Resources", "name_ar": "جمع موارد المدينة", "routine": "collect_city"}, {"id": "repair_wall", "name": "Repair City's Wall", "name_ar": "إصلاح سور المدينة", "routine": null}, {"id": "explore_fog", "name": "Explore Fog", "name_ar": "استكشاف الضباب", "routine": "scout"}, {"id": "caves", "name": "Investigate Mysterious Caves", "name_ar": "التحقيق في الكهوف الغامضة", "routine": "scout"}, {"id": "villages", "name": "Visit Tribal Villages", "name_ar": "زيارة القرى القبلية", "routine": "scout"}, {"id": "alliance_help", "name": "Alliance Help", "name_ar": "مساعدة التحالف", "routine": "alliance_help"}, {"id": "alliance_donation", "name": "Alliance Donation", "name_ar": "تبرعات التحالف", "routine": "alliance_tech"}, {"id": "alliance_gifts", "name": "Alliance Gifts", "name_ar": "هدايا التحالف", "routine": "alliance_gifts"}, {"id": "territory_earnings", "name": "Territory Resource Earnings", "name_ar": "موارد أراضي التحالف", "routine": "alliance_gifts"}, {"id": "build_flag", "name": "Build The Alliance Flag", "name_ar": "بناء علم التحالف", "routine": null}, {"id": "transport", "name": "Transport Resources", "name_ar": "نقل الموارد", "routine": null}, {"id": "chat_hero", "name": "Chat With Hero", "name_ar": "محادثة البطل", "routine": null}, {"id": "dispatch", "name": "Dispatch", "name_ar": "الإرسال (Dispatch)", "routine": null}, {"id": "open_mails", "name": "Open Mails", "name_ar": "قراءة البريد", "routine": "read_mail"}, {"id": "quest_rewards", "name": "Quest Rewards", "name_ar": "مكافآت المهام", "routine": "daily_objectives"}, {"id": "event_rewards", "name": "Event Rewards", "name_ar": "مكافآت الأحداث", "routine": "events"}, {"id": "vip_gifts", "name": "Daily VIP Gifts", "name_ar": "هدايا VIP اليومية", "routine": "vip_chests"}, {"id": "expedition", "name": "Daily Expedition Rewards", "name_ar": "مكافآت البعثة اليومية", "routine": null}, {"id": "lucerne", "name": "Lucerne Scrolls Rewards", "name_ar": "مكافآت لفائف لوسيرن", "routine": null}, {"id": "bastion", "name": "Bastion Quests", "name_ar": "مهام الحصن", "routine": null}, {"id": "mobilization_quests", "name": "Alliance Mobilization Quests", "name_ar": "مهام تعبئة التحالف", "routine": null}, {"id": "tavern", "name": "Open Free Chests At Tavern", "name_ar": "صناديق الحانة المجانية", "routine": "tavern"}, {"id": "travelers_tales", "name": "Traveler's Tales", "name_ar": "حكايات المسافر", "routine": null}, {"id": "merchant", "name": "Mysterious Merchant's Boutique", "name_ar": "التاجر الغامض", "routine": "merchant"}, {"id": "vip_shop", "name": "VIP Shop", "name_ar": "متجر VIP", "routine": "vip_shop"}, {"id": "melon_market", "name": "Melon Market", "name_ar": "سوق البطيخ", "routine": null}, {"id": "relogin", "name": "Re-Login From Another Device", "name_ar": "إعادة الدخول من جهاز آخر", "routine": null}, {"id": "switch_character", "name": "Switch Character", "name_ar": "تبديل الشخصية", "routine": "switch_character"}, {"id": "tutorial", "name": "New Player Tutorial", "name_ar": "درس اللاعب الجديد", "routine": null}], "leader": [{"id": "resource_point", "name": "Resource Point", "name_ar": "نقطة موارد التحالف", "area": "alliance", "routine": "leader_resource_point", "built": false}, {"id": "daily_credit", "name": "Daily Credit", "name_ar": "الرصيد اليومي", "area": "alliance", "routine": "leader_daily_credit", "built": false}, {"id": "members", "name": "Members", "name_ar": "الأعضاء وطلبات الانضمام", "area": "alliance", "routine": "leader_members", "built": false}, {"id": "mobilization_event", "name": "Alliance Mobilization Event", "name_ar": "حدث تعبئة التحالف", "area": "alliance", "routine": "leader_mobilization", "built": false}, {"id": "rally_management", "name": "Rally Management", "name_ar": "إدارة الحشود", "area": "kingdom", "routine": "leader_rally_mgmt", "built": false}, {"id": "title_management", "name": "Title Management", "name_ar": "إدارة الألقاب", "area": "kingdom", "routine": "leader_titles", "built": false}, {"id": "city_finder", "name": "City Finder", "name_ar": "البحث عن مدينة", "area": "kingdom", "routine": "leader_city_finder", "built": false}, {"id": "scan_kingdom", "name": "Scan Kingdom Data", "name_ar": "مسح بيانات المملكة", "area": "kingdom", "routine": "leader_scan_kingdom", "built": false}]}}$cfg$::jsonb) on conflict (k) do nothing;
+insert into public.kb_config (k, v) values ('community', $cfg${"_note": "Community links shown in the dashboard menu (TOOLS-00) and as quick pills above the assistant input (AI-03: discord, whatsapp or whatsapp_group, support). Empty = hidden; empty support = the dashboard's own support page. Public file - links only, no secrets.", "discord": "https://discord.gg/MJWvUJvJC", "whatsapp": "", "whatsapp_group": "", "telegram": "https://t.me/CrownKingsBot", "youtube": "", "support": ""}$cfg$::jsonb) on conflict (k) do nothing;
+insert into public.kb_config (k, v) values ('live', $cfg${"_note": "Live screen (GUIDE-09): stream views allowed per hour in each browser. Public file - no secrets.", "views_per_hour": 10}$cfg$::jsonb) on conflict (k) do nothing;
+
 alter table public.kb_accounts enable row level security;   -- no policy = no direct access for the browser
 alter table public.kb_sessions enable row level security;
 revoke all on public.kb_accounts, public.kb_sessions from anon, authenticated;
@@ -37,6 +50,12 @@ $$ select lower(btrim(coalesce(t, ''))) $$;
 
 create or replace function public._kb_sha(t text) returns text language sql immutable as
 $$ select encode(sha256(convert_to(coalesce(t, ''), 'UTF8')), 'hex') $$;
+
+create or replace function public._kb_iso(t timestamptz) returns text language sql immutable as
+$$ select to_char(t at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') $$;
+
+create or replace function public._kb_ts(t text) returns timestamptz language plpgsql immutable as
+$$ begin return nullif(t, '')::timestamptz; exception when others then return null; end $$;
 
 create or replace function public._kb_staff(r text) returns boolean language sql immutable as
 $$ select r in ('owner', 'admin') $$;
@@ -137,7 +156,7 @@ $$ select jsonb_build_object(
 create or replace function public.kb_register(p_row jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare u text := btrim(coalesce(p_row ->> 'u', '')); un text := _kb_norm(p_row ->> 'u');
-        em text := _kb_norm(p_row ->> 'email'); r text; a public.kb_accounts; d jsonb;
+        em text := _kb_norm(p_row ->> 'email'); r text; a public.kb_accounts; d jsonb; rf text;
 begin
   if un !~ '^[a-z0-9_.\-؀-ۿ]{3,30}$' or un in ('admin', 'administrator', 'root', 'owner', 'kingbot', 'crownbot')
      or coalesce(p_row ->> 'hash', '') !~ '^[0-9a-f]{64}$' or coalesce(p_row ->> 'salt', '') !~ '^[0-9a-f]{16,64}$'
@@ -148,9 +167,14 @@ begin
   if exists (select 1 from kb_accounts where u_norm = un) then return jsonb_build_object('error', 'user_taken'); end if;
   if exists (select 1 from kb_accounts where email_norm = em) then return jsonb_build_object('error', 'mail_taken'); end if;
   r := case when exists (select 1 from kb_accounts where u_norm <> 'admin') then 'user' else 'owner' end;
-  -- a new account never brings its own subscription, server, role or payment state
-  d := (p_row - 'salt' - 'hash' - 'role' - 'sub_until' - 'sub_paused' - 'server' - 'tier' - 'disabled' - 'pay' - 'must_change' - 'created_by')
+  -- a new account never brings its own subscription, server, role, payment state or referral marks
+  d := (p_row - 'salt' - 'hash' - 'role' - 'sub_until' - 'sub_paused' - 'server' - 'tier' - 'disabled' - 'pay' - 'must_change' - 'created_by'
+              - 'ref' - 'ref_by' - 'ref_paid' - 'ref_bonus' - 'ref_days')
        || jsonb_build_object('u', u, 'created', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+  rf := _kb_norm(p_row ->> 'ref');                           -- who invited this account (the name in the ?ref= link)
+  if rf <> '' and rf <> un and rf <> 'admin' and exists (select 1 from kb_accounts where u_norm = rf) then
+    d := d || jsonb_build_object('ref_by', rf);
+  end if;
   insert into kb_accounts (u_norm, role, email_norm, salt, hash, data)
     values (un, r, em, p_row ->> 'salt', p_row ->> 'hash', d) returning * into a;
   return jsonb_build_object('token', _kb_new_session(a.u_norm), 'data', _kb_view(a));
@@ -159,7 +183,8 @@ end $$;
 -- a signed-in account saves its own row. Role, subscription, server and a confirmed payment stay as they are.
 create or replace function public.kb_save_self(p_tok text, p_row jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare a public.kb_accounts; d jsonb; keep text[] := array['u', 'sub_until', 'sub_paused', 'server', 'tier', 'disabled', 'created', 'created_by'];
+declare a public.kb_accounts; d jsonb; keep text[] := array['u', 'sub_until', 'sub_paused', 'server', 'tier', 'disabled', 'created', 'created_by',
+                              'ref_by', 'ref_paid', 'ref_bonus', 'ref_days'];
         k text; em text; newpay jsonb; s text; h text;
 begin
   a := _kb_auth(p_tok);
@@ -190,9 +215,11 @@ end $$;
 create or replace function public.kb_admin_save(p_tok text, p_rows jsonb, p_deleted jsonb, p_admin jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a public.kb_accounts; r jsonb; un text; old public.kb_accounts; s text; h text; rl text; n int := 0;
+        k text; cfg jsonb; nd int; rd int; rw int := 0; ns timestamptz;
 begin
   a := _kb_auth(p_tok);
   if a.u_norm is null or not _kb_staff(a.role) then return jsonb_build_object('error', 'auth'); end if;
+  select v into cfg from kb_config where kb_config.k = 'referral';
   for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
     un := _kb_norm(r ->> 'u');
     if un = '' or un = 'admin' then continue; end if;
@@ -203,11 +230,29 @@ begin
     rl := coalesce(nullif(r ->> 'role', ''), old.role, 'user');
     if rl = 'admin' then rl := coalesce(old.role, 'user'); end if;
     if old.role = 'owner' and a.role <> 'owner' and a.u_norm <> 'admin' then rl := 'owner'; end if;
+    foreach k in array array['ref_by', 'ref_paid', 'ref_bonus', 'ref_days'] loop   -- referral marks are the server's
+      r := r - k;
+      if old.data ? k then r := r || jsonb_build_object(k, old.data -> k); end if;
+    end loop;
     insert into kb_accounts (u_norm, role, email_norm, salt, hash, data)
       values (un, rl, nullif(_kb_norm(r ->> 'email'), ''), s, h, r - 'salt' - 'hash' - 'role')
     on conflict (u_norm) do update set role = excluded.role, email_norm = excluded.email_norm, salt = excluded.salt,
       hash = excluded.hash, data = excluded.data, updated = now();
     n := n + 1;
+    -- referral reward, once: the first PAID subscription of an invited account gives days to both sides
+    begin ns := nullif(r ->> 'sub_until', '')::timestamptz; exception when others then ns := null; end;
+    if (r ? 'ref_by') and not (r ? 'ref_paid') and ns is not null and ns > now() and (r -> 'pay' ->> 'status') = 'paid'
+       and coalesce((cfg ->> 'on')::boolean, true) then
+      nd := greatest(0, least(60, coalesce((cfg ->> 'new_days')::int, 3)));
+      rd := greatest(0, least(60, coalesce((cfg ->> 'referrer_days')::int, 7)));
+      update kb_accounts set updated = now(), data = data || jsonb_build_object('ref_paid', _kb_iso(now()), 'ref_bonus', nd,
+               'sub_until', _kb_iso(ns + make_interval(days => nd))) where u_norm = un;
+      update kb_accounts set updated = now(), data = data || jsonb_build_object(
+               'ref_days', coalesce((data ->> 'ref_days')::int, 0) + rd,
+               'sub_until', _kb_iso(greatest(now(), coalesce(_kb_ts(data ->> 'sub_until'), now())) + make_interval(days => rd)))
+       where u_norm = (r ->> 'ref_by') and u_norm <> un;
+      rw := rw + 1;
+    end if;
   end loop;
   for un in select _kb_norm(value) from jsonb_array_elements_text(coalesce(p_deleted, '[]'::jsonb)) loop
     delete from kb_accounts where u_norm = un and u_norm <> 'admin' and role <> 'owner' and u_norm <> a.u_norm;
@@ -217,12 +262,47 @@ begin
       values ('admin', 'admin', null, p_admin ->> 'salt', p_admin ->> 'hash', (p_admin - 'salt' - 'hash' - 'role') || jsonb_build_object('u', 'admin'))
     on conflict (u_norm) do update set salt = excluded.salt, hash = excluded.hash, data = excluded.data, updated = now();
   end if;
-  return jsonb_build_object('ok', true, 'saved', n);
+  return jsonb_build_object('ok', true, 'saved', n, 'rewards', rw);
+end $$;
+
+-- public settings: any visitor reads them, owner / admin writes them
+create or replace function public.kb_config_get() returns jsonb
+language sql security definer set search_path = public stable as
+$$ select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from kb_config where k in ('plans', 'community', 'live', 'referral') $$;
+
+create or replace function public.kb_config_set(p_tok text, p_k text, p_v jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or not _kb_staff(a.role) then return jsonb_build_object('error', 'auth'); end if;
+  if p_k not in ('plans', 'community', 'live', 'referral') or p_v is null or jsonb_typeof(p_v) <> 'object'
+     or length(p_v::text) > 200000 then return jsonb_build_object('error', 'bad'); end if;
+  insert into kb_config (k, v) values (p_k, p_v) on conflict (k) do update set v = excluded.v, updated = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- my referrals: how many accounts came from my link, how many paid, the days I earned (names are shortened)
+create or replace function public.kb_ref_stats(p_tok text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; out jsonb;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null then return jsonb_build_object('error', 'auth'); end if;
+  select jsonb_build_object(
+      'count', count(*), 'paid', count(*) filter (where x.data ? 'ref_paid'),
+      'list', coalesce(jsonb_agg(jsonb_build_object('u', left(x.data ->> 'u', 2) || '***', 'at', x.data ->> 'created',
+                                                    'paid', x.data ? 'ref_paid') order by x.created desc)
+                       filter (where true), '[]'::jsonb))
+    into out from kb_accounts x where x.data ->> 'ref_by' = a.u_norm;
+  return out || jsonb_build_object('days', coalesce((a.data ->> 'ref_days')::int, 0), 'by', a.data ->> 'ref_by',
+                                   'cfg', (select v from kb_config where k = 'referral'));
 end $$;
 
 -- only these are open to the browser
 revoke all on all functions in schema public from public, anon, authenticated;
 grant execute on function public.kb_salt(text), public.kb_login(text, text), public.kb_me(text), public.kb_logout(text),
   public.kb_peek(text, text), public.kb_register(jsonb), public.kb_save_self(text, jsonb),
-  public.kb_admin_save(text, jsonb, jsonb, jsonb) to anon, authenticated;
+  public.kb_admin_save(text, jsonb, jsonb, jsonb), public.kb_config_get(), public.kb_config_set(text, text, jsonb),
+  public.kb_ref_stats(text) to anon, authenticated;
 notify pgrst, 'reload schema';

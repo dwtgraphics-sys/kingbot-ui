@@ -2729,7 +2729,9 @@ window.addEventListener("error", function(e) {
         <div class="panel-head"><h2>🤝 الإحالات <button type="button" class="info-btn" data-info="ref" aria-label="شرح">❗</button></h2></div>
         <p class="gd-p">شارك رابطك مع أصدقائك. كل من يسجّل من رابطك يُحسب لك.</p>
         <div class="ref-box"><input id="ref-link" readonly dir="ltr"><button type="button" class="btn primary" id="ref-copy">نسخ الرابط</button></div>
-        <div class="gd-call info">ℹ️ مكافآت الإحالة يحددها المشرف وتظهر هنا عند تفعيلها.</div>
+        <div class="gd-call info" id="ref-rule">ℹ️ مكافآت الإحالة يحددها المشرف وتظهر هنا عند تفعيلها.</div>
+        <div class="hl-grid" id="ref-kpi" hidden style="margin-top:12px"></div>
+        <div id="ref-list"></div>
       </section>
     </div>
     <div class="view tool-view" id="v-tool-speed">
@@ -3966,6 +3968,24 @@ function astInit() {
 // GUIDE-01: "On this page" links scroll inside the guide (they must not change the view hash)
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest(".gd-jump a[href^='#gd-']"); if (!a) return;
   e.preventDefault(); const t = document.getElementById(a.getAttribute("href").slice(1)); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+// CFG-DB: public settings (plans, community links, live limits, referral reward) come from the accounts database -
+// kingbot-syn is private, so a visitor could not read config/*.json. An owner/admin whose browser can read the
+// files copies them to the database when they differ (kbPubSync), so the files stay the place to edit.
+(function () {
+  const U = "https://zapbfxomxswmgbjvhtom.supabase.co/rest/v1/rpc/", K = "sb_publishable_q42uahZowV-weH2-4u7bCQ_m_Jb0dWk";
+  const rpc = (fn, a) => fetch(U + fn, { method: "POST", headers: { apikey: K, "Content-Type": "application/json" }, body: JSON.stringify(a || {}) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const tok = () => { try { return JSON.parse(localStorage.getItem("kb_db_tok") || "null"); } catch (_) { return null; } };
+  let p = null;
+  window.kbPubCfg = () => p || (p = rpc("kb_config_get").then(c => (c && typeof c === "object") ? c : {}));
+  window.kbPubSync = async (k, v) => { try { const t = tok(); if (!t || !v || typeof v !== "object") return; const c = await window.kbPubCfg();
+    if (JSON.stringify(c[k] || null) === JSON.stringify(v)) return; const r = await rpc("kb_config_set", { p_tok: t, p_k: k, p_v: v }); if (r && r.ok) c[k] = v; } catch (_) {} };
+  window.kbRefStats = () => { const t = tok(); return t ? rpc("kb_ref_stats", { p_tok: t }) : Promise.resolve(null); };
+  // a config file: the private repository first when this browser can read it (owner/admin), else the database copy
+  window.kbCfgFile = async k => { let f = null;
+    try { if (typeof ghGetJson === "function" && typeof getGhToken === "function" && getGhToken("config/" + k + ".json")) f = await ghGetJson("config/" + k + ".json"); } catch (_) { f = null; }
+    if (f && typeof f === "object") { window.kbPubSync(k, f); return f; }
+    const c = await window.kbPubCfg(); return c[k] || null; };
+})();
 // TOOLS-00: community links from kingbot-syn/config/community.json (public file) + referral link
 (function () {
   const L = [["discord", "💬", "Discord"], ["whatsapp", "🟢", "WhatsApp"], ["whatsapp_group", "👥", "WhatsApp Group"], ["telegram", "✈️", "Telegram"], ["youtube", "▶️", "YouTube"]];
@@ -3982,8 +4002,23 @@ document.addEventListener("click", e => { const a = e.target.closest && e.target
   let cached = null; try { cached = JSON.parse(localStorage.getItem("kb_comm") || "null"); } catch (_) {}
   draw(cached || { discord: "https://discord.gg/MJWvUJvJC", telegram: "https://t.me/CrownKingsBot" });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { let c = null; try { c = JSON.parse(localStorage.getItem("kb_comm") || "null"); } catch (_) {} draw(c || cached || { discord: "https://discord.gg/MJWvUJvJC", telegram: "https://t.me/CrownKingsBot" }); });   // AI-03: the assistant pills are further down the page
-  fetch("https://raw.githubusercontent.com/dwtgraphics-sys/kingbot-syn/main/config/community.json?t=" + Date.now()).then(r => r.ok ? r.json() : null)
-    .then(c => { if (!c) return; draw(c); try { localStorage.setItem("kb_comm", JSON.stringify(c)); } catch (_) {} }).catch(() => {});
+  const commLoad = () => window.kbCfgFile("community").then(c => { if (!c) return; draw(c); try { localStorage.setItem("kb_comm", JSON.stringify(c)); } catch (_) {} }).catch(() => {});
+  if (document.readyState === "complete") commLoad(); else window.addEventListener("load", commLoad);
+  // REF-01: my referrals from the accounts database (count, paid, days earned) + the reward rule
+  const refStats = async () => { const k = document.getElementById("ref-kpi"), rl = document.getElementById("ref-rule"), ls = document.getElementById("ref-list"); if (!k || !window.kbRefStats) return;
+    const T = (a, e) => window.L ? window.L(a, e) : a, esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    let d = null; try { d = await window.kbRefStats(); } catch (_) {}
+    let cfg = d && d.cfg; if (!cfg) try { cfg = (await window.kbPubCfg()).referral; } catch (_) {}
+    if (cfg && cfg.on !== false && rl) rl.textContent = "🎁 " + T("عند أول اشتراك مدفوع لمن سجّل من رابطك: تحصل أنت على ", "On the first paid subscription of someone who joined from your link: you get ") + (+cfg.referrer_days || 0) +
+      T(" أيام مجانية، ويحصل هو على ", " free days, and they get ") + (+cfg.new_days || 0) + T(" أيام إضافية. تُضاف الأيام تلقائياً.", " extra days. The days are added automatically.");
+    if (!d || d.error) { k.hidden = true; return; }
+    k.hidden = false;
+    k.innerHTML = [[d.count || 0, T("سجّلوا من رابطك", "Joined from your link")], [d.paid || 0, T("اشتركوا", "Subscribed")], [d.days || 0, T("أيام ربحتها", "Days you earned")]]
+      .map(x => "<div><small>" + esc(x[1]) + "</small><b>" + esc(x[0]) + "</b></div>").join("");
+    if (ls) ls.innerHTML = (d.list || []).length ? '<table class="dc-t" style="margin-top:10px"><tbody>' + d.list.slice(0, 50).map(x => "<tr><th>" + esc(x.u) + "</th><td>" + esc(String(x.at || "").slice(0, 10)) + "</td><td>" + (x.paid ? "✅ " + T("اشترك", "Subscribed") : "⏳ " + T("لم يشترك بعد", "Not subscribed yet")) + "</td></tr>").join("") + "</tbody></table>" : ""; };
+  window.addEventListener("load", () => { const v = document.getElementById("v-ref"); if (!v) return; let last = 0;
+    const go = () => { if (v.classList.contains("show") && Date.now() - last > 20000) { last = Date.now(); refFill(); refStats(); } };
+    new MutationObserver(go).observe(v, { attributes: true, attributeFilter: ["class"] }); go(); });
   const refFill = () => { const i = document.getElementById("ref-link"); if (!i) return; const u = (document.getElementById("kbar-user") || {}).textContent || "";
     i.value = location.origin + location.pathname + "?ref=" + encodeURIComponent(u.trim()); };
   document.addEventListener("click", e => { const t = e.target.closest ? e.target : null; if (!t) return;   // AI-03
@@ -5184,8 +5219,7 @@ function planLock(row, routine) {
 }
 async function planCfg() {
   if (PLAN_CFG) return PLAN_CFG;
-  try { const r = await fetch("https://raw.githubusercontent.com/dwtgraphics-sys/kingbot-syn/main/config/plans.json?t=" + Math.floor(Date.now() / 3600e3)); if (r.ok) PLAN_CFG = await r.json(); } catch (_) {}
-  if (!PLAN_CFG) try { if (typeof ghGetJson === "function") PLAN_CFG = await ghGetJson("config/plans.json"); } catch (_) {}
+  try { PLAN_CFG = await window.kbCfgFile("plans"); } catch (_) {}   // CFG-DB
   return PLAN_CFG;
 }
 async function renderPlanPanel() {
@@ -5460,6 +5494,7 @@ async function kbObserverOverlay(s) {
   s.observer = Object.assign({}, s.observer || {}, o.observer || {}, { at: o.updated });
   const r = o.resources || {};
   if (oo > so && r.food != null && r.gems != null && (o.observer || {}).screen === "ok") s.resources = Object.assign({}, s.resources || {}, r);
+  if (o.stream && o.stream.updated && Date.parse(o.stream.updated) > (Date.parse((s.stream || {}).updated || "") || 0)) s.stream = o.stream;   // v506
   const oc = o.city || {}; s.city = s.city || {};
   if (oc.marches_read_utc && String(oc.marches_read_utc) > String(s.city.marches_read_utc || "")) {
     ["marches", "deployed_marches", "marches_at", "marches_read_utc", "marches_max", "deployed_marches_summary"].forEach(k => { if (k in oc) s.city[k] = oc[k]; });
@@ -6324,10 +6359,11 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
           return { exists: true, data: () => copy(cache) };
         },
         async set(body) {
-          const users = ((body && body.users) || []).filter(x => !x.ph);
+          const users = ((body && body.users) || []).filter(x => !x.ph); let rewarded = false;
           if (!tok) {                                                // a new account
             const nu = users.find(realHash); if (!nu) throw new Error("no session");
-            const r = await rpc("kb_register", { p_row: nu });
+            let rf = ""; try { rf = String(localStorage.getItem("kb_ref") || "").slice(0, 40); } catch (_) {}   // REF-01: who invited
+            const r = await rpc("kb_register", { p_row: rf ? Object.assign({}, nu, { ref: rf }) : nu });
             if (!r || !r.token) throw new Error((r && r.error) || "register");
             signed(r); return;
           }
@@ -6339,6 +6375,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
             if (changed.length || gone.length || adm) {
               const r = await rpc("kb_admin_save", { p_tok: tok, p_rows: changed, p_deleted: gone, p_admin: adm });
               if (!r || r.error) { if (r && r.error === "auth") drop(); throw new Error((r && r.error) || "save"); }
+              if (r.rewards) rewarded = true;                        // REF-01: referral days were added on the server
             }
           } else {
             const m = self(), row = m && users.find(x => norm(x.u) === norm(m.u)); if (!row) throw new Error("no row");
@@ -6349,6 +6386,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
           }
           const nb = { users: copy(users) }; if (body.admin) nb.admin = copy(body.admin); else if (cache && cache.admin) nb.admin = cache.admin;
           setData(nb);
+          if (rewarded) cacheAt = 0;                                // read the rows again: the server changed two of them
         }
       }; }
     };
@@ -7270,7 +7308,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     window.__lvClaim = () => { lvOther = false; ch.postMessage({ t: "open", tab: lvTab }); }; } catch (_) { window.__lvClaim = () => { lvOther = false; }; }
   ["mousemove", "keydown", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, () => { lvMove = Date.now(); }, { passive: true }));
   setInterval(() => { if (!lvPaused && frame && Date.now() - lvMove > 5 * 60e3) { lvPaused = true; setActive(true); } lvBadge(); }, 20000);
-  fetch("https://raw.githubusercontent.com/dwtgraphics-sys/kingbot-syn/main/config/live.json?t=" + Date.now()).then(r => r.ok ? r.json() : null)
+  window.kbPubCfg().then(c => c.live || null)
     .then(j => { if (j && +j.views_per_hour > 0) { lvLimit = Math.min(60, Math.round(+j.views_per_hour)); lvBadge(); } }).catch(() => {});
   const TASKS = { gather: "جمع الموارد", train: "تدريب القوات", research: "البحث", heal: "علاج الجرحى", build_upgrade: "البناء والترقية",
     collect_city: "جمع موارد المدينة", upgrade_city_hall: "تطوير البناء", alliance_help: "مساعدة التحالف", join_rally: "الانضمام للحشود", rally_fort: "حشد الحصون",
