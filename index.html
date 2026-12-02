@@ -2092,7 +2092,8 @@ window.addEventListener("error", function(e) {
     <!-- ACTIVITIES -->
     <div class="view" id="v-admin">   <!-- ADM-01: admin control of every managed server -->
       <section class="panel adm"><div class="panel-head"><h2>🛡️ إدارة السيرفرات <button type="button" class="info-btn" data-x="adm" aria-label="شرح">❗</button></h2>
-        <div class="row"><button type="button" class="btn" id="adm-refresh"><span class="spin"></span>تحديث</button><span class="note" id="adm-at"></span></div></div>
+        <div class="row"><button type="button" class="btn primary" id="adm-new">➕ سيرفر جديد</button><button type="button" class="btn" id="adm-howto">📘 طريقة التشغيل</button><button type="button" class="btn" id="adm-refresh"><span class="spin"></span>تحديث</button><span class="note" id="adm-at"></span></div></div>
+        <div id="adm-new-box" class="pg-card" hidden style="margin:10px 0"></div>
         <div class="adm-sum" id="adm-sum"></div>
         <div id="adm-list"></div>
         <div class="msg" id="m-adm"></div>
@@ -8539,6 +8540,88 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   });
   setInterval(() => { try { draw(); } catch (_) {} }, 5000);
   setTimeout(() => { try { draw(); } catch (_) {} }, 1900);
+})();
+</script>
+<script>
+/* ===== SRV-NEW: create one or several servers from the admin page (kingbot-syn/servers/index.json + servers/<id>/) ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ROLES = { client: ["سيرفر عميل", "Customer", "c", "سيرفر مستقل لعميل واحد", "Dedicated server for one customer"],
+                  farms: ["سيرفر مزارع", "Farms", "farm", "حسابات المزارع وجمع الموارد", "Farm accounts & resource gathering"],
+                  main: ["سيرفر خاص بي", "My own", "own", "حسابات المالك", "Owner accounts"] };
+  const pad = (n, w) => String(n).padStart(w, "0");
+  function nextIds(role, count) {
+    const used = new Set(SERVERS.map(x => x.id)); let n = 0;
+    SERVERS.forEach(x => { const m = /^vps-(\d+)-/.exec(x.id); if (m) n = Math.max(n, +m[1]); });
+    let k = 0; SERVERS.forEach(x => { const m = new RegExp("-" + ROLES[role][2] + "(\\d+)$").exec(x.id); if (m) k = Math.max(k, +m[1]); });
+    const out = []; while (out.length < count) { n++; k++; const id = "vps-" + pad(n, 2) + "-" + ROLES[role][2] + pad(k, 3); if (!used.has(id)) out.push({ id, k }); }
+    return out;
+  }
+  function blankControl() {                      // the current server's settings as a start, everything switched off
+    let c = {}; try { c = JSON.parse(JSON.stringify(settings || {})); } catch (_) {}
+    ["shot_request", "action_request", "brain_notes", "char_rotation", "freeze_until", "sign_out_schedule", "kb_admin_plan"].forEach(k => { delete c[k]; });
+    c.running = false; c.sent_at = new Date().toISOString();
+    if (Array.isArray(c.tasks)) c.tasks.forEach(t => { t.enabled = false; });
+    return c;
+  }
+  function steps(ids) {
+    return '<ol class="pw-steps" style="display:block;padding-inline-start:20px;line-height:1.9">' +
+      "<li>اشترِ سيرفر Windows (VPS) وادخل إليه بـ Remote Desktop.</li>" +
+      "<li>انسخ إليه الملف <code>setup_new_server.ps1</code> من مجلد البوت في سيرفرك الحالي (<code>C:\\RisBot</code>).</li>" +
+      "<li>افتح PowerShell بصلاحية المسؤول (Run as Administrator) في مكان الملف وشغّل:<br><code dir=\"ltr\">powershell -ExecutionPolicy Bypass -File setup_new_server.ps1</code></li>" +
+      "<li>سيطلب <b>GitHub token</b>: الصق رمزك (لا يظهر أثناء الكتابة). شرح استخراجه في زر الربط أعلى اللوحة.</li>" +
+      "<li>سيطلب <b>SERVER_ID</b>: اكتب المعرّف كما هو بالضبط" + (ids && ids.length ? ": " + ids.map(i => "<code dir=\"ltr\">" + esc(i) + "</code>").join(" ، ") + " (واحد لكل سيرفر)" : " (يظهر هنا بعد إنشاء السيرفر)") + ".</li>" +
+      "<li>ثبّت لعبة Rise of Kingdoms على السيرفر وسجّل الدخول بحساب اللعبة مرة واحدة بيدك.</li>" +
+      "<li>شغّل <code>C:\\RisBot\\3_start_bot.bat</code>. خلال دقائق تتحول حالة السيرفر هنا من «لم يتصل بعد» إلى «يعمل».</li>" +
+      "<li>اختر السيرفر من القائمة أعلى اللوحة، فعّل المهام التي تريدها، واضغط «حفظ وإرسال».</li>" +
+      "<li>لزبون: من «المشتركون» اربط حسابه بهذا السيرفر ليرى لوحة سيرفره وحده.</li></ol>";
+  }
+  function form() {
+    const b = $("adm-new-box"); b.hidden = false;
+    b.innerHTML = '<h3>➕ إنشاء سيرفرات جديدة</h3><p class="note">ينشئ مكان السيرفر في لوحة التحكم (الإعدادات والحالة). السيرفر نفسه (Windows) تشتريه وتشغّل عليه ملف التثبيت بالخطوات التي تظهر بعد الإنشاء.</p>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label>النوع<br><select id="sn-role">' + Object.keys(ROLES).map(k => '<option value="' + k + '">' + ROLES[k][0] + "</option>").join("") + "</select></label>" +
+      '<label>العدد<br><input id="sn-count" type="number" min="1" max="10" value="1" style="width:80px"></label>' +
+      '<label style="flex:1;min-width:160px">الاسم (اختياري)<br><input id="sn-name" type="text" maxlength="40" placeholder="مثال: عميل"></label>' +
+      '<button type="button" class="btn primary" id="sn-go">إنشاء</button><button type="button" class="btn" id="sn-x">إغلاق</button></div>' +
+      '<p class="note" id="sn-prev"></p><div class="msg" id="m-sn"></div><div id="sn-done"></div>';
+    const prev = () => { const role = $("sn-role").value, c = Math.max(1, Math.min(10, parseInt($("sn-count").value, 10) || 1));
+      $("sn-prev").textContent = "سيُنشأ: " + nextIds(role, c).map(x => x.id).join(" ، "); };
+    $("sn-role").addEventListener("change", prev); $("sn-count").addEventListener("input", prev); prev();
+    $("sn-x").addEventListener("click", () => { b.hidden = true; });
+    $("sn-go").addEventListener("click", create);
+  }
+  async function create() {
+    const btn = $("sn-go"), role = $("sn-role").value, c = Math.max(1, Math.min(10, parseInt($("sn-count").value, 10) || 1));
+    const base = ($("sn-name").value || "").trim() || ROLES[role][0].replace(/^سيرفر /, "");
+    if (!confirm("إنشاء " + c + " سيرفر جديد في لوحة التحكم؟")) return;
+    btn.disabled = true; setMsg("m-sn", "جارٍ الإنشاء…", "");
+    try {
+      await loadServers();                                             // the newest list, so no id is used twice
+      const m = await ghApi("servers/index.json", "GET");
+      const idx = m && m.content ? JSON.parse(b64ToText(m.content.replace(/\n/g, ""))) : { schema: 1, default: "vps-01-main", servers: SERVERS.slice() };
+      const made = nextIds(role, c), ctl = blankControl();
+      for (const x of made) {
+        const name = base + " " + pad(x.k, 3), dir = "servers/" + x.id;
+        await ghPutJson(dir + "/server.json", { id: x.id, name, role, accounts: [], created: new Date().toISOString() }, "new server " + x.id);
+        await ghPutJson(dir + "/control.json", ctl, "new server " + x.id + ": settings (all off)");
+        idx.servers.push({ id: x.id, name, role, desc: ROLES[role][3], legacy: false, control: dir + "/control.json", status: dir + "/outbox/status.json",
+                           screen: dir + "/outbox/screen.jpg", name_en: ROLES[role][1] + " " + pad(x.k, 3), desc_en: ROLES[role][4] });
+      }
+      await ghPutJson("servers/index.json", idx, "servers: +" + made.map(x => x.id).join(", "));
+      await loadServers();
+      setMsg("m-sn", "✅ تم إنشاء " + made.length + " سيرفر. اتبع الخطوات لتشغيل كل واحد.", "ok");
+      $("sn-done").innerHTML = "<h3>📘 خطوات التشغيل</h3>" + steps(made.map(x => x.id));
+      try { $("adm-refresh").click(); } catch (_) {}
+    } catch (e) { setMsg("m-sn", "تعذّر الإنشاء: " + ((e && e.message) || e), "err"); }
+    finally { btn.disabled = false; }
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("#adm-new, #adm-howto"); if (!t) return;
+    if (t.id === "adm-new") form();
+    else { const b = $("adm-new-box"); b.hidden = false; b.innerHTML = "<h3>📘 تشغيل سيرفر جديد من الألف إلى الياء</h3>" + steps(null) + '<button type="button" class="btn" onclick="this.parentElement.hidden=true">إغلاق</button>'; }
+  });
 })();
 </script>
 <script>
