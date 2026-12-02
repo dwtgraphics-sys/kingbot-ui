@@ -2096,7 +2096,7 @@ window.addEventListener("error", function(e) {
     <!-- ACTIVITIES -->
     <div class="view" id="v-admin">   <!-- ADM-01: admin control of every managed server -->
       <section class="panel adm"><div class="panel-head"><h2>🛡️ إدارة السيرفرات <button type="button" class="info-btn" data-x="adm" aria-label="شرح">❗</button></h2>
-        <div class="row"><button type="button" class="btn primary" id="adm-new">➕ سيرفر جديد</button><button type="button" class="btn" id="adm-howto">📘 طريقة التشغيل</button><button type="button" class="btn" id="adm-refresh"><span class="spin"></span>تحديث</button><span class="note" id="adm-at"></span></div></div>
+        <div class="row"><button type="button" class="btn primary" id="adm-new">➕ سيرفر جديد</button><button type="button" class="btn" id="adm-howto">📘 طريقة التشغيل</button><button type="button" class="btn" id="adm-token">🔑 رمز GitHub</button><button type="button" class="btn" id="adm-del">🗑️ حذف سيرفر</button><button type="button" class="btn" id="adm-refresh"><span class="spin"></span>تحديث</button><span class="note" id="adm-at"></span></div></div>
         <div id="adm-new-box" class="pg-card" hidden style="margin:10px 0"></div>
         <div class="adm-sum" id="adm-sum"></div>
         <div id="adm-list"></div>
@@ -8575,7 +8575,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
       "<li>اشترِ سيرفر Windows (VPS) وادخل إليه بـ Remote Desktop.</li>" +
       "<li>انسخ إليه الملف <code>setup_new_server.ps1</code> من مجلد البوت في سيرفرك الحالي (<code>C:\\RisBot</code>).</li>" +
       "<li>افتح PowerShell بصلاحية المسؤول (Run as Administrator) في مكان الملف وشغّل:<br><code dir=\"ltr\">powershell -ExecutionPolicy Bypass -File setup_new_server.ps1</code></li>" +
-      "<li>سيطلب <b>GitHub token</b>: الصق رمزك (لا يظهر أثناء الكتابة). شرح استخراجه في زر الربط أعلى اللوحة.</li>" +
+      "<li>سيطلب <b>GitHub token</b>: الصق رمزك (لا يظهر أثناء الكتابة). طريقة استخراجه في زر «🔑 رمز GitHub».</li>" +
       "<li>سيطلب <b>SERVER_ID</b>: اكتب المعرّف كما هو بالضبط" + (ids && ids.length ? ": " + ids.map(i => "<code dir=\"ltr\">" + esc(i) + "</code>").join(" ، ") + " (واحد لكل سيرفر)" : " (يظهر هنا بعد إنشاء السيرفر)") + ".</li>" +
       "<li>ثبّت لعبة Rise of Kingdoms على السيرفر وسجّل الدخول بحساب اللعبة مرة واحدة بيدك.</li>" +
       "<li>شغّل <code>C:\\RisBot\\3_start_bot.bat</code>. خلال دقائق تتحول حالة السيرفر هنا من «لم يتصل بعد» إلى «يعمل».</li>" +
@@ -8622,8 +8622,46 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     } catch (e) { setMsg("m-sn", "تعذّر الإنشاء: " + ((e && e.message) || e), "err"); }
     finally { btn.disabled = false; }
   }
+  function tokenGuide() {
+    const b = $("adm-new-box"); b.hidden = false;
+    b.innerHTML = "<h3>🔑 استخراج رمز GitHub Token</h3><p class=\"note\">الرمز هو مفتاح اللوحة والبوت للمستودع الخاص. يُحفظ في متصفحك فقط، ولا تشاركه مع أحد.</p>" +
+      '<ol class="pw-steps" style="display:block;padding-inline-start:20px;line-height:1.9">' +
+      '<li>سجّل الدخول في GitHub بحساب المالك، ثم افتح: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" dir="ltr">github.com/settings/personal-access-tokens/new</a></li>' +
+      "<li><b>Token name:</b> اكتب اسماً يدل على الاستعمال، مثل <code>crownbot-panel</code> للوحة أو <code>crownbot-vps-05</code> لسيرفر.</li>" +
+      "<li><b>Expiration:</b> اختر المدة. عند انتهائها يتوقف الاتصال وتحتاج رمزاً جديداً، فدوّن التاريخ.</li>" +
+      "<li><b>Repository access:</b> اختر <b>Only select repositories</b> ثم <code>kingbot-syn</code>. لرمز يُستعمل في تثبيت سيرفر جديد أضف أيضاً <code>kingbot</code>.</li>" +
+      "<li><b>Permissions ← Repository permissions ← Contents:</b> اختر <b>Read and write</b>. لا تمنح أي صلاحية أخرى.</li>" +
+      "<li>اضغط <b>Generate token</b> وانسخ الرمز فوراً (يبدأ بـ <code>github_pat_</code>). لن يظهر مرة ثانية.</li>" +
+      "<li><b>في اللوحة:</b> اضغط شارة الاتصال أعلى الصفحة والصق الرمز. <b>على السيرفر:</b> الصقه عندما يطلبه ملف التثبيت.</li>" +
+      "<li>الأفضل رمز مستقل لكل سيرفر زبون. إذا تسرّب رمز احذفه من نفس الصفحة في GitHub فيتوقف وحده دون أن تتأثر البقية.</li></ol>" +
+      '<button type="button" class="btn" onclick="this.parentElement.hidden=true">إغلاق</button>';
+  }
+  function delForm() {
+    const b = $("adm-new-box"); b.hidden = false;
+    const list = SERVERS.filter(x => x.id !== "vps-01-main" && x.id !== curServerId());
+    b.innerHTML = "<h3>🗑️ حذف سيرفر من اللوحة</h3><p class=\"note\">يزيل السيرفر من قائمة اللوحة فقط. ملفاته في المستودع تبقى، والبوت على ذلك السيرفر لا يُمسّ. لا يمكن حذف السيرفر الرئيسي ولا السيرفر المفتوح الآن.</p>" +
+      (list.length ? '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="sd-id">' + list.map(x => '<option value="' + esc(x.id) + '">' + esc((x.name || x.id) + " · " + x.id) + "</option>").join("") + '</select><button type="button" class="btn acc-out" id="sd-go">حذف</button>' : '<p class="note">لا يوجد سيرفر يمكن حذفه.</p><div class="row">') +
+      '<button type="button" class="btn" id="sd-x">إغلاق</button></div><div class="msg" id="m-sd"></div>';
+    $("sd-x").addEventListener("click", () => { b.hidden = true; });
+    const go = $("sd-go"); if (!go) return;
+    go.addEventListener("click", async () => {
+      const id = $("sd-id").value; if (!id || !confirm("حذف السيرفر " + id + " من قائمة اللوحة؟")) return;
+      go.disabled = true; setMsg("m-sd", "جارٍ الحذف…", "");
+      try {
+        const m = await ghApi("servers/index.json", "GET");
+        const idx = JSON.parse(b64ToText(m.content.replace(/\n/g, "")));
+        const n = idx.servers.length; idx.servers = idx.servers.filter(x => x.id !== id);
+        if (idx.servers.length === n) throw new Error("السيرفر غير موجود في القائمة");
+        await ghPutJson("servers/index.json", idx, "servers: -" + id);
+        await loadServers(); setMsg("m-sd", "✅ حُذف " + id + " من القائمة.", "ok"); try { $("adm-refresh").click(); } catch (_) {}
+        setTimeout(delForm, 900);
+      } catch (e) { setMsg("m-sd", "تعذّر الحذف: " + ((e && e.message) || e), "err"); go.disabled = false; }
+    });
+  }
   document.addEventListener("click", e => {
-    const t = e.target.closest && e.target.closest("#adm-new, #adm-howto"); if (!t) return;
+    const t = e.target.closest && e.target.closest("#adm-new, #adm-howto, #adm-token, #adm-del"); if (!t) return;
+    if (t.id === "adm-token") return tokenGuide();
+    if (t.id === "adm-del") return delForm();
     if (t.id === "adm-new") form();
     else { const b = $("adm-new-box"); b.hidden = false; b.innerHTML = "<h3>📘 تشغيل سيرفر جديد من الألف إلى الياء</h3>" + steps(null) + '<button type="button" class="btn" onclick="this.parentElement.hidden=true">إغلاق</button>'; }
   });
