@@ -1958,6 +1958,10 @@ window.addEventListener("error", function(e) {
         <div class="hl-warn" id="hl-warn" hidden></div>
         <details class="hl-cmds"><summary>آخر الأوامر المرسلة للبوت</summary><div id="hl-cmds"></div></details>
       </section>
+      <section class="panel hl-card" id="dc-card" aria-labelledby="dc-h" hidden>   <!-- v502: was everything collected today? -->
+        <div class="panel-head"><h2 id="dc-h">📋 مكافآت اليوم <button type="button" class="info-btn" data-x="dc" aria-label="شرح">❗</button></h2><span class="hl-st" id="dc-st">—</span></div>
+        <div id="dc-body"></div>
+      </section>
       <section class="panel hl-card kb-owner-only" id="ob-card" aria-labelledby="ob-h" hidden>   <!-- v483: the observer (read-only second program) -->
         <div class="panel-head"><h2 id="ob-h">👁️ المراقب <button type="button" class="info-btn" data-x="ob" aria-label="شرح">❗</button></h2><span class="hl-st" id="ob-st">—</span></div>
         <div class="hl-grid" id="ob-grid"></div>
@@ -8625,6 +8629,35 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   });
 })();
 </script>
+<script>
+/* ===== v502: today's rewards per character (status.city.daycheck, written by daycheck.py) ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const EN = () => (document.documentElement.lang || "ar") !== "ar";
+  const LB = { vip_chests: ["صناديق VIP", "VIP chests"], daily_objectives: ["المهام اليومية", "Daily objectives"], alliance_gifts: ["هدايا وتبرع التحالف", "Alliance gifts & donation"],
+    alliance_help: ["مساعدة التحالف", "Alliance help"], tavern: ["صناديق الحانة", "Tavern chests"], tavern_legendary: ["الصندوق الأسطوري", "Legendary chest"],
+    collect_city: ["جمع موارد المدينة", "City collection"], events: ["مكافآت الأحداث", "Event rewards"], read_mail: ["البريد", "Mail"] };
+  const INFO = ["مكافآت اليوم", "جدول لكل شخصية يبيّن ما استلمه البوت اليوم من المكافآت اليومية. ✅ تمّ اليوم. ⚠️ حاول ولم يكتمل وسيعيد المحاولة. — لم يأتِ دوره بعد اليوم. يبدأ الجدول من جديد مع بداية يوم اللعبة (00:00 UTC). تظهر فقط الأنشطة المفعّلة في الإعدادات. وبعد نهاية اليوم يصلك تقرير الأمس على تيليجرام إذا كان مربوطاً."];
+  function draw() {
+    const card = $("dc-card"); if (!card) return;
+    const s = (typeof lastStatus === "object" && lastStatus) || null, d = s && s.city && s.city.daycheck;
+    if (!d || !d.chars || !Object.keys(d.chars).length) { card.hidden = true; return; }
+    card.hidden = false;
+    const items = d.items || [], chars = Object.keys(d.chars);
+    let miss = 0, wait = 0;
+    const cell = it => { if (it && it.ok) return '<td title="' + esc((it.at || "").replace("T", " ").slice(0, 16)) + '">✅</td>'; if (it) { miss++; return '<td title="' + esc(it.note || "") + '">⚠️</td>'; } wait++; return "<td>—</td>"; };
+    const rows = items.map(k => "<tr><th>" + esc((LB[k] || [k, k])[EN() ? 1 : 0]) + "</th>" + chars.map(c => cell((d.chars[c] || {})[k])).join("") + "</tr>").join("");
+    $("dc-body").innerHTML = '<div style="overflow-x:auto"><table class="dc-t"><thead><tr><th></th>' + chars.map(c => "<th>" + esc(c.length > 12 ? c.slice(0, 11) + "…" : c) + "</th>").join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
+      '<p class="note">' + (EN() ? "Game day " : "يوم اللعبة ") + esc(d.day || "") + " (UTC)</p>";
+    const st = $("dc-st"); st.className = "hl-st " + (miss ? "error" : wait ? "waiting" : "running");
+    st.textContent = miss ? (EN() ? miss + " not finished" : miss + " لم يكتمل") : wait ? (EN() ? wait + " still to come" : wait + " لم يأتِ دوره") : (EN() ? "All collected" : "استُلم كل شيء");
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('.info-btn[data-x="dc"]'); if (!b) return; e.preventDefault(); try { showInfo({ name: INFO[0], hint: INFO[1] }); } catch (_) { alert(INFO[0] + "\n\n" + INFO[1]); } });
+  setInterval(() => { try { draw(); } catch (_) {} }, 5000); setTimeout(() => { try { draw(); } catch (_) {} }, 2100);
+})();
+</script>
+<style>.dc-t{width:100%;border-collapse:collapse;font-size:14px}.dc-t th,.dc-t td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:center;white-space:nowrap}.dc-t tbody th{text-align:start;font-weight:600}.dc-t thead th{font-size:12px;opacity:.8}</style>
 <script>
 /* ===== ADM-01: admin control of every managed server (kingbot-syn/servers/index.json) ===== */
 (function () {
