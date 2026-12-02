@@ -1956,6 +1956,12 @@ window.addEventListener("error", function(e) {
         <div class="hl-grid" id="ob-grid"></div>
         <div class="row" style="gap:8px;align-items:center"><button type="button" class="btn" id="ob-toggle">—</button><span class="msg" id="m-ob"></span></div>
       </section>
+      <section class="panel hl-card kb-owner-only" id="dr-card" aria-labelledby="dr-h" hidden>   <!-- v488: the doctor (watches for a bot that is alive but not playing) -->
+        <div class="panel-head"><h2 id="dr-h">🩺 الطبيب <button type="button" class="info-btn" data-x="dr" aria-label="شرح">❗</button></h2><span class="hl-st" id="dr-st">—</span></div>
+        <div class="hl-warn" id="dr-warn" hidden></div>
+        <div id="dr-list"></div>
+        <div class="row" style="gap:8px;align-items:center"><button type="button" class="btn" id="dr-toggle">—</button><span class="msg" id="m-dr"></span></div>
+      </section>
       <section class="panel qm-card" id="qm-card" aria-label="مراقب الطوابير">
         <div class="qm-head"><h2>⏱ مراقب الطوابير والمؤقتات الحيّة</h2><span class="qm-at" id="qm-at">—</span><span class="sp"></span>
           <button type="button" class="qm-btn qm-help" id="qm-info" title="ما هذا؟ شرح مدير الطوابير" aria-label="شرح مدير الطوابير">❗ شرح</button><button type="button" class="qm-btn" id="qm-read" title="اطلب قراءة الطوابير الآن">↻ قراءة الآن</button></div>
@@ -5529,7 +5535,7 @@ async function loadSettings() {
 function applySettings(d) {
   {
     {
-      settings = { telegram: (d.telegram && typeof d.telegram === "object") ? d.telegram : undefined, running: d.running !== false, loop_minutes: d.loop_minutes || 60, tasks: Array.isArray(d.tasks) ? d.tasks : settings.tasks, schedule: d.schedule || settings.schedule, daily_pause: d.daily_pause || settings.daily_pause, freeze_until: d.freeze_until || null, presets: (d.presets && typeof d.presets === "object") ? d.presets : (settings.presets || {}), char_rotation: d.char_rotation || settings.char_rotation || { enabled: false, slots: [] }, stream: (d.stream && typeof d.stream === "object") ? d.stream : (settings.stream || { enabled: true }), observer: (d.observer && typeof d.observer === "object") ? d.observer : (settings.observer || undefined), march_control: (d.march_control && typeof d.march_control === "object") ? d.march_control : (settings.march_control || {}), commander_presets: (d.commander_presets && typeof d.commander_presets === "object") ? d.commander_presets : (settings.commander_presets || {}), smart_schedule: (d.smart_schedule && typeof d.smart_schedule === "object") ? d.smart_schedule : (settings.smart_schedule || undefined), events_hunter: (d.events_hunter && typeof d.events_hunter === "object") ? d.events_hunter : (settings.events_hunter || undefined), merchant_tavern: (d.merchant_tavern && typeof d.merchant_tavern === "object") ? d.merchant_tavern : (settings.merchant_tavern || undefined), relogin_cooldown_min: d.relogin_cooldown_min || settings.relogin_cooldown_min || undefined, conduct_min: d.conduct_min || settings.conduct_min || undefined, schedule_profiles: Array.isArray(d.schedule_profiles) ? d.schedule_profiles : (settings.schedule_profiles || undefined), automation_rules: Array.isArray(d.automation_rules) ? d.automation_rules : (settings.automation_rules || undefined), sched_ranges: (d.sched_ranges && typeof d.sched_ranges === "object") ? d.sched_ranges : (settings.sched_ranges || undefined), telegram_reset: d.telegram_reset || settings.telegram_reset || undefined, alerts: (d.alerts && typeof d.alerts === "object") ? d.alerts : (settings.alerts || undefined), sign_out_schedule: (d.sign_out_schedule && typeof d.sign_out_schedule === "object") ? d.sign_out_schedule : (settings.sign_out_schedule || undefined) };
+      settings = { telegram: (d.telegram && typeof d.telegram === "object") ? d.telegram : undefined, running: d.running !== false, loop_minutes: d.loop_minutes || 60, tasks: Array.isArray(d.tasks) ? d.tasks : settings.tasks, schedule: d.schedule || settings.schedule, daily_pause: d.daily_pause || settings.daily_pause, freeze_until: d.freeze_until || null, presets: (d.presets && typeof d.presets === "object") ? d.presets : (settings.presets || {}), char_rotation: d.char_rotation || settings.char_rotation || { enabled: false, slots: [] }, stream: (d.stream && typeof d.stream === "object") ? d.stream : (settings.stream || { enabled: true }), observer: (d.observer && typeof d.observer === "object") ? d.observer : (settings.observer || undefined), doctor: (d.doctor && typeof d.doctor === "object") ? d.doctor : (settings.doctor || undefined), march_control: (d.march_control && typeof d.march_control === "object") ? d.march_control : (settings.march_control || {}), commander_presets: (d.commander_presets && typeof d.commander_presets === "object") ? d.commander_presets : (settings.commander_presets || {}), smart_schedule: (d.smart_schedule && typeof d.smart_schedule === "object") ? d.smart_schedule : (settings.smart_schedule || undefined), events_hunter: (d.events_hunter && typeof d.events_hunter === "object") ? d.events_hunter : (settings.events_hunter || undefined), merchant_tavern: (d.merchant_tavern && typeof d.merchant_tavern === "object") ? d.merchant_tavern : (settings.merchant_tavern || undefined), relogin_cooldown_min: d.relogin_cooldown_min || settings.relogin_cooldown_min || undefined, conduct_min: d.conduct_min || settings.conduct_min || undefined, schedule_profiles: Array.isArray(d.schedule_profiles) ? d.schedule_profiles : (settings.schedule_profiles || undefined), automation_rules: Array.isArray(d.automation_rules) ? d.automation_rules : (settings.automation_rules || undefined), sched_ranges: (d.sched_ranges && typeof d.sched_ranges === "object") ? d.sched_ranges : (settings.sched_ranges || undefined), telegram_reset: d.telegram_reset || settings.telegram_reset || undefined, alerts: (d.alerts && typeof d.alerts === "object") ? d.alerts : (settings.alerts || undefined), sign_out_schedule: (d.sign_out_schedule && typeof d.sign_out_schedule === "object") ? d.sign_out_schedule : (settings.sign_out_schedule || undefined) };
       try { mcFill(); } catch (_) {}
       try { cpzFill(); } catch (_) {}
       try { ssxFill(); } catch (_) {}
@@ -8367,6 +8373,47 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
   });
   setInterval(() => { try { draw(); } catch (_) {} }, 5000);
   setTimeout(() => { try { draw(); } catch (_) {} }, 1800);
+})();
+</script>
+<script>
+/* ===== v488: doctor card - reports of the doctor program (bot alive but not playing), alert-channel health, switch ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const EN = () => (document.documentElement.lang || "ar") !== "ar";
+  const INFO = ["الطبيب", "برنامج صغير يعمل بجانب البوت ولا يلمس اللعبة (لا نقر ولا مفاتيح). يقرأ سجل البوت وملف المراقب، ويبحث عن حالة لا يكشفها غيره: البوت يعمل لكنه لا يلعب. إذا لم يتعرّف البوت على الشاشة 10 دقائق متواصلة، أو رأى المراقب صورة سوداء، يغلق الطبيب برنامج اللعبة فيعيد البوت تشغيلها من جديد. يحاول ذلك مرتين كحد أقصى كل ساعتين، وبعدها يكتفي بالتقرير. كل حالة تُكتب في تقرير (ما رآه، ما فعله، آخر سطور السجل) يُرفع إلى GitHub ليُراجَع ويُصلَح بإصدار جديد. يعرض هنا أيضاً إن كانت قناة التنبيهات معطّلة."];
+  const RULE = { lost: ["البوت لا يتعرّف على الشاشة", "Bot does not know the screen"], dark: ["صورة اللعبة سوداء أو غير مقروءة", "Game picture black / unreadable"], no_game: ["اللعبة لا تفتح", "The game does not open"] };
+  const ACT = a => EN() ? a : String(a || "").replace(/^closed the game.*$/, "أغلق اللعبة ليعيد البوت تشغيلها").replace(/^tried to close the game.*$/, "اللعبة لم تكن تعمل، البوت يشغّلها").replace(/^already cured.*$/, "عالجها مرتين بلا نتيجة: تحتاج تدخلك").replace(/^report only$/, "تقرير فقط: تحتاج تدخلك");
+  function on() { const sd = (typeof settings === "object" && settings) || {}; return !(sd.doctor && sd.doctor.enabled === false); }
+  function draw() {
+    const st = $("dr-st"); if (!st) return;
+    const s = (typeof lastStatus === "object" && lastStatus) || null, d = s && s.doctor;
+    $("dr-toggle").textContent = on() ? (EN() ? "Switch off the doctor" : "⏹ إيقاف الطبيب") : (EN() ? "Switch on the doctor" : "▶️ تشغيل الطبيب");
+    const w = $("dr-warn"), list = $("dr-list");
+    if (!on()) { st.className = "hl-st paused"; st.textContent = EN() ? "Off" : "متوقف"; w.hidden = true; list.innerHTML = ""; return; }
+    if (!d || d.age_s == null || d.age_s > 300) { st.className = "hl-st offline"; st.textContent = EN() ? "No data" : "لا بيانات"; w.hidden = true;
+      list.innerHTML = '<p class="note">' + (EN() ? "The doctor has not reported (needs bot v488+)." : "لم يرسل الطبيب شيئاً (يحتاج البوت 488 أو أحدث).") + "</p>"; return; }
+    const now = (d.now || []).filter(x => x[0] !== "alerts");
+    st.className = "hl-st " + (now.length ? "error" : "running"); st.textContent = now.length ? (RULE[now[0][0]] || [now[0][0], now[0][0]])[EN() ? 1 : 0] : (EN() ? "All fine" : "كل شيء سليم");
+    const broken = d.flags && d.flags.alerts_broken;
+    w.hidden = !broken;
+    w.innerHTML = broken ? (EN() ? "🔕 Alerts cannot reach you: Telegram refuses the bot token (401). Make a new token with @BotFather and put it alone in the file telegram.txt in the bot folder on the server, then restart the bot."
+      : "🔕 التنبيهات لا تصلك: تيليجرام يرفض رمز البوت (401). أنشئ رمزاً جديداً من ‎@BotFather وضعه وحده في ملف telegram.txt داخل مجلد البوت على السيرفر، ثم أعد تشغيل البوت.") : "";
+    const reps = (d.reports || []).slice().reverse();
+    list.innerHTML = reps.length ? reps.map(r => '<div class="hl-cmd"><i>' + (/^closed|^tried/.test(r.action) ? "🛠️" : "⚠️") + '</i><span><b>' + esc((RULE[r.rule] || [r.rule, r.rule])[EN() ? 1 : 0]) + "</b> — " + esc(ACT(r.action)) + " · " + esc(String(r.at || "").replace("T", " ").slice(0, 16)) + (r.uploaded ? " · 📤" : "") + "</span></div>").join("")
+      : '<p class="note">' + (EN() ? "No incidents." : "لا توجد حالات مسجّلة.") + "</p>";
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest('.info-btn[data-x="dr"]');
+    if (b) { e.preventDefault(); try { showInfo({ name: INFO[0], hint: INFO[1] }); } catch (_) { alert(INFO[0] + "\n\n" + INFO[1]); } return; }
+    const t = e.target.closest && e.target.closest("#dr-toggle"); if (!t) return;
+    const next = !on(); settings.doctor = Object.assign({}, settings.doctor || {}, { enabled: next });
+    const ok = await sendSettings({ doctor: settings.doctor }, "m-dr", t);
+    if (ok) setMsg("m-dr", next ? "سيبدأ الطبيب خلال دقيقة." : "سيتوقف الطبيب خلال لحظات.", "ok");
+    t.disabled = false; draw();
+  });
+  setInterval(() => { try { draw(); } catch (_) {} }, 5000);
+  setTimeout(() => { try { draw(); } catch (_) {} }, 1900);
 })();
 </script>
 <script>
