@@ -1935,6 +1935,11 @@ window.addEventListener("error", function(e) {
         <div class="hl-warn" id="hl-warn" hidden></div>
         <details class="hl-cmds"><summary>آخر الأوامر المرسلة للبوت</summary><div id="hl-cmds"></div></details>
       </section>
+      <section class="panel hl-card kb-owner-only" id="ob-card" aria-labelledby="ob-h" hidden>   <!-- v483: the observer (read-only second program) -->
+        <div class="panel-head"><h2 id="ob-h">👁️ المراقب <button type="button" class="info-btn" data-x="ob" aria-label="شرح">❗</button></h2><span class="hl-st" id="ob-st">—</span></div>
+        <div class="hl-grid" id="ob-grid"></div>
+        <div class="row" style="gap:8px;align-items:center"><button type="button" class="btn" id="ob-toggle">—</button><span class="msg" id="m-ob"></span></div>
+      </section>
       <section class="panel qm-card" id="qm-card" aria-label="مراقب الطوابير">
         <div class="qm-head"><h2>⏱ مراقب الطوابير والمؤقتات الحيّة</h2><span class="qm-at" id="qm-at">—</span><span class="sp"></span>
           <button type="button" class="qm-btn qm-help" id="qm-info" title="ما هذا؟ شرح مدير الطوابير" aria-label="شرح مدير الطوابير">❗ شرح</button><button type="button" class="qm-btn" id="qm-read" title="اطلب قراءة الطوابير الآن">↻ قراءة الآن</button></div>
@@ -5402,12 +5407,33 @@ function checkCharChange(s) {
     charPending = false; setMsg("m-acc", "✅ بيانات " + now + " محدّثة.", "ok");
   }
 }
+// v483: the observer (a second read-only program on the server) uploads observer.json on its own, so resources and
+// the marches / queue-monitor panels are fresh even while the main bot is busy. Newer data wins, per item.
+async function kbObserverOverlay(s) {
+  if (!s || s._locked) return s;
+  const op = String(curServer().status || "outbox/status.json").replace(/status\.json$/, "observer.json");
+  let m = null; try { m = await ghApi(op, "GET"); } catch (_) { m = null; }
+  if (!m || !m.content) return s;
+  const o = await kbParse(m.content.replace(/\n/g, ""), op);
+  if (!o || o._locked || !o.updated) return s;
+  const so = Date.parse(s.updated || "") || 0, oo = Date.parse(o.updated) || 0;
+  s.observer = Object.assign({}, s.observer || {}, o.observer || {}, { at: o.updated });
+  const r = o.resources || {};
+  if (oo > so && r.food != null && r.gems != null && (o.observer || {}).screen === "ok") s.resources = Object.assign({}, s.resources || {}, r);
+  const oc = o.city || {}; s.city = s.city || {};
+  if (oc.marches_read_utc && String(oc.marches_read_utc) > String(s.city.marches_read_utc || "")) {
+    ["marches", "deployed_marches", "marches_at", "marches_read_utc", "marches_max", "deployed_marches_summary"].forEach(k => { if (k in oc) s.city[k] = oc[k]; });
+  }
+  if (oc.qm && oc.qm.at && oc.qm.at > ((s.city.qm || {}).at || 0)) { ["qm", "queues", "queues_at"].forEach(k => { if (k in oc) s.city[k] = oc[k]; }); }
+  return s;
+}
 async function refreshStatus(btn) {
   if (btn) btn.disabled = true;
   try {
     const f = await newestFile(OUTBOX_FOLDER, "status.json");
     if (!f) { setMsg("m-status", "لم يرسل CrownBot أي حالة بعد. شغّل CrownBot على السيرفر وتأكد أن GitHub (kingbot-syn) for desktop يعمل.", "err"); setPill($("conn"), "s-warn", "متصل بـ Drive، البوت لم يرسل بعد"); return; }
-    const s = await kbParse(await download(f.id), curServer().status);
+    let s = await kbParse(await download(f.id), curServer().status);
+    try { s = await kbObserverOverlay(s); } catch (_) {}   // v483: the observer's own file, when newer
     if (s._locked) {
       setMsg("m-status", s._locked === "wrong" ? "🔐 عبارة المرور على هذا الجهاز لا تطابق عبارة السيرفر. اضغط هنا لتغييرها." : "🔐 بيانات هذا السيرفر مشفّرة. اضغط هنا لإدخال عبارة المرور.", "err");
       const m = $("m-status"); m.style.cursor = "pointer"; m.onclick = () => kbPassDialog();
@@ -5487,7 +5513,7 @@ async function loadSettings() {
 function applySettings(d) {
   {
     {
-      settings = { telegram: (d.telegram && typeof d.telegram === "object") ? d.telegram : undefined, running: d.running !== false, loop_minutes: d.loop_minutes || 60, tasks: Array.isArray(d.tasks) ? d.tasks : settings.tasks, schedule: d.schedule || settings.schedule, daily_pause: d.daily_pause || settings.daily_pause, freeze_until: d.freeze_until || null, presets: (d.presets && typeof d.presets === "object") ? d.presets : (settings.presets || {}), char_rotation: d.char_rotation || settings.char_rotation || { enabled: false, slots: [] }, stream: (d.stream && typeof d.stream === "object") ? d.stream : (settings.stream || { enabled: true }), march_control: (d.march_control && typeof d.march_control === "object") ? d.march_control : (settings.march_control || {}), commander_presets: (d.commander_presets && typeof d.commander_presets === "object") ? d.commander_presets : (settings.commander_presets || {}), smart_schedule: (d.smart_schedule && typeof d.smart_schedule === "object") ? d.smart_schedule : (settings.smart_schedule || undefined), events_hunter: (d.events_hunter && typeof d.events_hunter === "object") ? d.events_hunter : (settings.events_hunter || undefined), merchant_tavern: (d.merchant_tavern && typeof d.merchant_tavern === "object") ? d.merchant_tavern : (settings.merchant_tavern || undefined), relogin_cooldown_min: d.relogin_cooldown_min || settings.relogin_cooldown_min || undefined, conduct_min: d.conduct_min || settings.conduct_min || undefined, schedule_profiles: Array.isArray(d.schedule_profiles) ? d.schedule_profiles : (settings.schedule_profiles || undefined), automation_rules: Array.isArray(d.automation_rules) ? d.automation_rules : (settings.automation_rules || undefined), sched_ranges: (d.sched_ranges && typeof d.sched_ranges === "object") ? d.sched_ranges : (settings.sched_ranges || undefined), telegram_reset: d.telegram_reset || settings.telegram_reset || undefined, alerts: (d.alerts && typeof d.alerts === "object") ? d.alerts : (settings.alerts || undefined), sign_out_schedule: (d.sign_out_schedule && typeof d.sign_out_schedule === "object") ? d.sign_out_schedule : (settings.sign_out_schedule || undefined) };
+      settings = { telegram: (d.telegram && typeof d.telegram === "object") ? d.telegram : undefined, running: d.running !== false, loop_minutes: d.loop_minutes || 60, tasks: Array.isArray(d.tasks) ? d.tasks : settings.tasks, schedule: d.schedule || settings.schedule, daily_pause: d.daily_pause || settings.daily_pause, freeze_until: d.freeze_until || null, presets: (d.presets && typeof d.presets === "object") ? d.presets : (settings.presets || {}), char_rotation: d.char_rotation || settings.char_rotation || { enabled: false, slots: [] }, stream: (d.stream && typeof d.stream === "object") ? d.stream : (settings.stream || { enabled: true }), observer: (d.observer && typeof d.observer === "object") ? d.observer : (settings.observer || undefined), march_control: (d.march_control && typeof d.march_control === "object") ? d.march_control : (settings.march_control || {}), commander_presets: (d.commander_presets && typeof d.commander_presets === "object") ? d.commander_presets : (settings.commander_presets || {}), smart_schedule: (d.smart_schedule && typeof d.smart_schedule === "object") ? d.smart_schedule : (settings.smart_schedule || undefined), events_hunter: (d.events_hunter && typeof d.events_hunter === "object") ? d.events_hunter : (settings.events_hunter || undefined), merchant_tavern: (d.merchant_tavern && typeof d.merchant_tavern === "object") ? d.merchant_tavern : (settings.merchant_tavern || undefined), relogin_cooldown_min: d.relogin_cooldown_min || settings.relogin_cooldown_min || undefined, conduct_min: d.conduct_min || settings.conduct_min || undefined, schedule_profiles: Array.isArray(d.schedule_profiles) ? d.schedule_profiles : (settings.schedule_profiles || undefined), automation_rules: Array.isArray(d.automation_rules) ? d.automation_rules : (settings.automation_rules || undefined), sched_ranges: (d.sched_ranges && typeof d.sched_ranges === "object") ? d.sched_ranges : (settings.sched_ranges || undefined), telegram_reset: d.telegram_reset || settings.telegram_reset || undefined, alerts: (d.alerts && typeof d.alerts === "object") ? d.alerts : (settings.alerts || undefined), sign_out_schedule: (d.sign_out_schedule && typeof d.sign_out_schedule === "object") ? d.sign_out_schedule : (settings.sign_out_schedule || undefined) };
       try { mcFill(); } catch (_) {}
       try { cpzFill(); } catch (_) {}
       try { ssxFill(); } catch (_) {}
@@ -8285,6 +8311,41 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     try { showInfo({ name: INFO[0], hint: INFO[1] }); } catch (_) { alert(INFO[0] + "\n\n" + INFO[1]); } });
   setInterval(() => { try { draw(); } catch (e) { console.warn(e); } }, 5000);
   setTimeout(() => { try { draw(); } catch (_) {} }, 1500);
+})();
+</script>
+<script>
+/* ===== v483: observer card - a second, read-only program that reads the header resources and uploads its own file ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const EN = () => (document.documentElement.lang || "ar") !== "ar";
+  const INFO = ["المراقب (برنامج قراءة فقط)", "برنامج ثانٍ يعمل بجانب البوت الرئيسي ولا يلمس اللعبة إطلاقاً: لا نقر ولا ضغط مفاتيح ولا تحريك فأرة. يلتقط صورة نافذة اللعبة كل بضع ثوانٍ، ويقرأ عدّادات الموارد (غذاء، خشب، حجر، ذهب، جواهر) من أعلى الشاشة من دون فتح أي لوحة، ويحكم على الشاشة: سليمة / سوداء / مجمّدة / لا توجد نافذة. كما يأخذ نتائج لوحة المسيرات ولوحة مراقب الطوابير التي يقرأها البوت الرئيسي (هو وحده الذي يفتحها بالنقر) ويرفعها إلى GitHub من ملفه الخاص، فتصل اللوحة بيانات أحدث حتى أثناء انشغال البوت بمهمة طويلة. إذا كانت قراءة المراقب أحدث من 40 ثانية يتخطى البوت الرئيسي قراءة الموارد البطيئة في بداية الجولة فيكسب وقتاً. «إيقاف» يطفئ المراقب ويعيد كل شيء لعمل البوت وحده."];
+  const age = s => s == null ? "—" : s < 60 ? (EN() ? s + " s" : s + " ث") : (EN() ? Math.round(s / 60) + " min" : Math.round(s / 60) + " د");
+  const SC = { ok: ["سليمة", "Fine", "running"], black: ["شاشة سوداء", "Black screen", "error"], frozen: ["مجمّدة", "Frozen", "frozen"], no_window: ["لا توجد نافذة اللعبة", "No game window", "offline"], no_capture: ["تعذّر الالتقاط", "No capture", "offline"], starting: ["يبدأ", "Starting", "waiting"] };
+  function on() { const sd = (typeof settings === "object" && settings) || {}; return !(sd.observer && sd.observer.enabled === false); }
+  function draw() {
+    const st = $("ob-st"); if (!st) return;
+    const s = (typeof lastStatus === "object" && lastStatus) || null, o = s && s.observer;
+    const btn = $("ob-toggle"); if (btn) btn.textContent = on() ? (EN() ? "Switch off the observer" : "⏹ إيقاف المراقب") : (EN() ? "Switch on the observer" : "▶️ تشغيل المراقب");
+    const upAge = o && o.at ? Math.max(0, Math.round((Date.now() - Date.parse(o.at)) / 1000)) : null;
+    if (!on()) { st.className = "hl-st paused"; st.textContent = EN() ? "Off" : "متوقف"; $("ob-grid").innerHTML = ""; return; }
+    if (!o || upAge == null || upAge > 600) { st.className = "hl-st offline"; st.textContent = EN() ? "No data" : "لا بيانات"; $("ob-grid").innerHTML = '<div><small>' + (EN() ? "Status" : "الحالة") + '</small><b>' + (EN() ? "the observer has not reported (needs bot v483+)" : "لم يرسل المراقب شيئاً (يحتاج البوت 483 أو أحدث)") + '</b></div>'; return; }
+    const sc = SC[o.screen] || [o.screen || "—", o.screen || "—", "waiting"];
+    st.className = "hl-st " + sc[2]; st.textContent = sc[EN() ? 1 : 0];
+    const cells = [[EN() ? "Last upload" : "آخر رفع", age(upAge)], [EN() ? "Resources read" : "عمر قراءة الموارد", age(o.resources_age)],
+      [EN() ? "Screen unchanged" : "الشاشة ثابتة منذ", age(o.frozen_s)], [EN() ? "Reading failures" : "إخفاق القراءة", o.ocr_fail == null ? "—" : String(o.ocr_fail)]];
+    $("ob-grid").innerHTML = cells.map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("");
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest('.info-btn[data-x="ob"]');
+    if (b) { e.preventDefault(); try { showInfo({ name: INFO[0], hint: INFO[1] }); } catch (_) { alert(INFO[0] + "\n\n" + INFO[1]); } return; }
+    const t = e.target.closest && e.target.closest("#ob-toggle"); if (!t) return;
+    const next = !on(); settings.observer = Object.assign({}, settings.observer || {}, { enabled: next });
+    const ok = await sendSettings({ observer: settings.observer }, "m-ob", t);
+    if (ok) setMsg("m-ob", next ? "سيبدأ المراقب خلال دقيقة." : "سيتوقف المراقب خلال لحظات.", "ok");
+    t.disabled = false; draw();
+  });
+  setInterval(() => { try { draw(); } catch (_) {} }, 5000);
+  setTimeout(() => { try { draw(); } catch (_) {} }, 1800);
 })();
 </script>
 <script>
