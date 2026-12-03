@@ -5043,6 +5043,44 @@ window.kbPassDialog = kbPassDialog;
   document.addEventListener("change", ev => {
     if (ev.target && ev.target.id === "running" && ev.target.checked) setTimeout(() => window.glOpen(false), 300);
   });
+  /* GLH-01: the customer on a new server asks "where is the game login?". The form above only appears when this
+     browser is linked to the server AND the bot there reached the game's login window - this card says which of the
+     steps is missing and what to do. */
+  function glHelp() {
+    const cur = document.querySelector(".view.show");        // shown on whichever main page is open
+    const home = cur && /^v-(home|acts|sched|live)$/.test(cur.id) ? cur : document.getElementById("v-home"); if (!home) return;
+    let c = document.getElementById("glh-card");
+    const T = (a, e) => window.L ? window.L(a, e) : a;
+    let sid = ""; try { sid = curServer().id || ""; } catch (_) {}
+    let tok = ""; try { tok = getGhToken("servers/" + sid + "/x"); } catch (_) {}
+    const s = (typeof lastStatus === "object" && lastStatus) || null, g = glOf(s);
+    const age = s && s.updated ? (Date.now() - Date.parse(s.updated)) / 60000 : 1e9;
+    const owner = !!(window.kbIsOwner && window.kbIsOwner());
+    let step = 0;                                            // 0 = nothing to show
+    if (!tok) step = 1;
+    else if (!s || age > 15) step = 2;
+    else if (ACTIVE.includes(g.stage)) step = 3;
+    else if (!(s.city && s.city.profile) && g.stage !== "logged_in" && !/working/.test(s.state || "")) step = 2;
+    if (document.body.classList.contains("kb-locked") || document.body.classList.contains("kb-staffrole")) step = 0;
+    if (!step) { if (c) c.remove(); return; }
+    if (step === 1 && !owner) { try { const p = document.getElementById("conn"); const w = T("غير مربوط — افتح رابط التفعيل", "Not linked — open the activation link"); if (p && !p.textContent.includes(w)) { p.lastChild.textContent = w; p.title = w; } } catch (_) {} }
+    if (!c) { c = document.createElement("section"); c.id = "glh-card"; c.className = "panel"; c.style.cssText = "border:1px solid #e2b04a88;margin-bottom:12px"; }
+    if (c.parentNode !== home) home.insertBefore(c, home.firstChild);
+    const key = step + "|" + owner + "|" + (window.kbLang ? kbLang() : "");
+    if (c.dataset.k === key) return; c.dataset.k = key;
+    const li = (n, done, now, t) => '<li style="margin:6px 0;' + (now ? "font-weight:700" : "opacity:.75") + '">' + (done ? "✅" : now ? "👉" : "▫️") + " " + t + "</li>";
+    c.innerHTML = '<div class="panel-head"><h2>🎮 ' + T("تسجيل الدخول إلى حساب اللعبة", "Log in to the game account") + '</h2></div>' +
+      '<p class="gd-p">' + T("نافذة تسجيل الدخول تظهر هنا تلقائياً بعد اكتمال هذه الخطوات بالترتيب:", "The login window appears here by itself once these steps are done, in order:") + "</p><ol style=\"list-style:none;padding:0;margin:0\">" +
+      li(1, step > 1, step === 1, T("اربط هذا المتصفح بسيرفرك: افتح «رابط التفعيل» الذي أرسله لك الدعم في هذا المتصفح نفسه (الرابط يعمل مرة واحدة لكل متصفح؛ إن غيّرت الجهاز أو المتصفح اطلب الرابط من جديد).", "Link this browser to your server: open the “activation link” support sent you in this same browser (it works once per browser; on another device or browser ask for the link again).")) +
+      li(2, step > 2, step === 2, T("شغّل البوت بزر التشغيل الذهبي وانتظر دقيقتين إلى خمس حتى يفتح اللعبة على السيرفر. أثناء ذلك تبقى الحالة «جارٍ التشغيل».", "Start the bot with the gold button and wait two to five minutes until it opens the game on the server. Meanwhile the status stays “Starting”.")) +
+      li(3, false, step === 3, T("عندما تطلب اللعبة الدخول تفتح النافذة هنا: اكتب بريد حساب اللعبة، ثم الكود المكوّن من 6 أرقام الذي يصل بريدك (صالح نحو 60 ثانية).", "When the game asks for a login the window opens here: type the game account e-mail, then the 6-digit code that reaches your e-mail (valid about 60 seconds).")) + "</ol>" +
+      (step === 1 ? '<div class="gd-call warn">⚠️ ' + (owner ? T("أنت المالك: أدخل رمز GitHub من شارة الاتصال في الأعلى، أو من إدارة السيرفرات.", "You are the owner: enter the GitHub token from the connection badge at the top, or in server management.")
+                                                           : T("الشارة الحمراء «غير مربوط» في الأعلى تعني أن هذا المتصفح لم يُربط بسيرفرك بعد. لا تحتاج أن تُدخل أي رمز بنفسك — فقط افتح رابط التفعيل، وإن لم يصلك فاطلبه من الدعم.", "The red badge “Not linked” at the top means this browser is not linked to your server yet. You do not need to enter any token yourself — just open the activation link, and ask support for it if you did not get one.")) + "</div>" : "") +
+      (step >= 2 ? '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="glh-open">' + T("فتح نافذة الدخول", "Open the login window") + "</button></div>" +
+                   (step === 2 ? '<p class="note">' + T("إن فتحت النافذة يدوياً قبل أن تصل اللعبة لشاشة الدخول فلن يُرسل الكود — انتظر حتى تظهر عبارة «اللعبة تنتظر تسجيل الدخول».", "If you open the window by hand before the game reaches its login screen the code will not be sent — wait for “The game is waiting for a login”.") + "</p>" : "") : "");
+    const b = c.querySelector("#glh-open"); if (b) b.onclick = () => window.glOpen(true);
+  }
+  setInterval(() => { try { glHelp(); } catch (_) {} }, 3000);
 })();
 const GH_OWNER = "dwtgraphics-sys";
 const GH_REPO = "kingbot-syn";
