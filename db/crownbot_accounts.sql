@@ -497,6 +497,44 @@ begin
   return jsonb_build_object('ok', true, 'code', code, 'minutes', 30);
 end $$;
 
+-- ---------- LINK-01: the owner links a customer's dashboard to his server; the customer does nothing ----------
+-- The server's access key is kept here (kb_secrets, never readable by the browser as a table). The owner stores it
+-- once per server; an account whose `server` is that server (and whose subscription is active) receives it at
+-- sign-in. No link to send, nothing for the customer to type.
+create or replace function public.kb_srv_tok_set(p_tok text, p_sid text, p_key text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or not _kb_staff(a.role) then return jsonb_build_object('error', 'auth'); end if;
+  if coalesce(p_sid, '') !~ '^[a-z0-9][a-z0-9_.\-]{2,40}$' then return jsonb_build_object('error', 'bad'); end if;
+  if coalesce(p_key, '') = '' then
+    delete from kb_secrets where k = 'tok:' || p_sid;
+  elsif p_key !~ '^(ghp_|github_pat_)[A-Za-z0-9_]{20,}$' then return jsonb_build_object('error', 'bad');
+  else
+    insert into kb_secrets (k, v) values ('tok:' || p_sid, jsonb_build_object('t', p_key))
+      on conflict (k) do update set v = excluded.v;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.kb_my_link(p_tok text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; sid text; t text;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null then return jsonb_build_object('error', 'auth'); end if;
+  sid := coalesce(a.data ->> 'server', '');
+  if sid = '' then return jsonb_build_object('linked', false, 'why', 'no_server'); end if;
+  if a.role = 'user' and (coalesce((a.data ->> 'sub_paused')::boolean, false)
+       or coalesce(_kb_ts(a.data ->> 'sub_until'), now() - interval '1 day') <= now()) then
+    return jsonb_build_object('linked', false, 'why', 'no_sub');
+  end if;
+  select v ->> 't' into t from kb_secrets where k = 'tok:' || sid;
+  if t is null then return jsonb_build_object('linked', false, 'why', 'not_set', 'sid', sid); end if;
+  return jsonb_build_object('linked', true, 'sid', sid, 'k', t);
+end $$;
+
 -- only these are open to the browser
 revoke all on all functions in schema public from public, anon, authenticated;
 grant execute on function public.kb_salt(text), public.kb_login(text, text), public.kb_me(text), public.kb_logout(text),
@@ -504,5 +542,6 @@ grant execute on function public.kb_salt(text), public.kb_login(text, text), pub
   public.kb_admin_save(text, jsonb, jsonb, jsonb), public.kb_config_get(), public.kb_config_set(text, text, jsonb),
   public.kb_ref_stats(text), public.kb_whoami(text), public.kb_set_role(text, text, text), public.kb_staff_subs(text),
   public.kb_coord_set(text, text, text, int), public.kb_mkt_stats(text), public.kb_reset_request(text),
-  public.kb_reset_apply(text, text, text, text), public.kb_admin_reset_code(text, text) to anon, authenticated;
+  public.kb_reset_apply(text, text, text, text), public.kb_admin_reset_code(text, text),
+  public.kb_srv_tok_set(text, text, text), public.kb_my_link(text) to anon, authenticated;
 notify pgrst, 'reload schema';

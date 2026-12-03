@@ -5063,7 +5063,8 @@ window.kbPassDialog = kbPassDialog;
     else if (!(s.city && s.city.profile) && g.stage !== "logged_in" && !/working/.test(s.state || "")) step = 2;
     if (document.body.classList.contains("kb-locked") || document.body.classList.contains("kb-staffrole")) step = 0;
     if (!step) { if (c) c.remove(); return; }
-    if (step === 1 && !owner) { try { const p = document.getElementById("conn"); const w = T("غير مربوط — افتح رابط التفعيل", "Not linked — open the activation link"); if (p && !p.textContent.includes(w)) { p.lastChild.textContent = w; p.title = w; } } catch (_) {} }
+    if (step === 1 && !owner) { try { const p = document.getElementById("conn"); const w = T("بانتظار تفعيل لوحتك من الدعم", "Waiting for support to activate your dashboard"); if (p && !p.textContent.includes(w)) { p.lastChild.textContent = w; p.title = w; p.onclick = null; p.style.cursor = "default"; }
+      const ms = document.getElementById("m-status"); if (ms && /GitHub/i.test(ms.textContent)) ms.textContent = ""; } catch (_) {} }
     if (!c) { c = document.createElement("section"); c.id = "glh-card"; c.className = "panel"; c.style.cssText = "border:1px solid #e2b04a88;margin-bottom:12px"; }
     if (c.parentNode !== home) home.insertBefore(c, home.firstChild);
     const key = step + "|" + owner + "|" + (window.kbLang ? kbLang() : "");
@@ -5071,11 +5072,12 @@ window.kbPassDialog = kbPassDialog;
     const li = (n, done, now, t) => '<li style="margin:6px 0;' + (now ? "font-weight:700" : "opacity:.75") + '">' + (done ? "✅" : now ? "👉" : "▫️") + " " + t + "</li>";
     c.innerHTML = '<div class="panel-head"><h2>🎮 ' + T("تسجيل الدخول إلى حساب اللعبة", "Log in to the game account") + '</h2></div>' +
       '<p class="gd-p">' + T("نافذة تسجيل الدخول تظهر هنا تلقائياً بعد اكتمال هذه الخطوات بالترتيب:", "The login window appears here by itself once these steps are done, in order:") + "</p><ol style=\"list-style:none;padding:0;margin:0\">" +
-      li(1, step > 1, step === 1, T("اربط هذا المتصفح بسيرفرك: افتح «رابط التفعيل» الذي أرسله لك الدعم في هذا المتصفح نفسه (الرابط يعمل مرة واحدة لكل متصفح؛ إن غيّرت الجهاز أو المتصفح اطلب الرابط من جديد).", "Link this browser to your server: open the “activation link” support sent you in this same browser (it works once per browser; on another device or browser ask for the link again).")) +
+      li(1, step > 1, step === 1, owner ? T("اربط اللوحة بالسيرفر: أدخل رمز هذا السيرفر من إدارة السيرفرات.", "Link the dashboard to the server: enter this server's key in server management.")
+                                        : T("الدعم يفعّل لوحتك على سيرفرك. لا تحتاج أن تفعل شيئاً — حدّث الصفحة بعد أن يخبرك الدعم بأن السيرفر جاهز.", "Support activates your dashboard on your server. You do not need to do anything — refresh the page once support tells you the server is ready.")) +
       li(2, step > 2, step === 2, T("شغّل البوت بزر التشغيل الذهبي وانتظر دقيقتين إلى خمس حتى يفتح اللعبة على السيرفر. أثناء ذلك تبقى الحالة «جارٍ التشغيل».", "Start the bot with the gold button and wait two to five minutes until it opens the game on the server. Meanwhile the status stays “Starting”.")) +
       li(3, false, step === 3, T("عندما تطلب اللعبة الدخول تفتح النافذة هنا: اكتب بريد حساب اللعبة، ثم الكود المكوّن من 6 أرقام الذي يصل بريدك (صالح نحو 60 ثانية).", "When the game asks for a login the window opens here: type the game account e-mail, then the 6-digit code that reaches your e-mail (valid about 60 seconds).")) + "</ol>" +
-      (step === 1 ? '<div class="gd-call warn">⚠️ ' + (owner ? T("أنت المالك: أدخل رمز GitHub من شارة الاتصال في الأعلى، أو من إدارة السيرفرات.", "You are the owner: enter the GitHub token from the connection badge at the top, or in server management.")
-                                                           : T("الشارة الحمراء «غير مربوط» في الأعلى تعني أن هذا المتصفح لم يُربط بسيرفرك بعد. لا تحتاج أن تُدخل أي رمز بنفسك — فقط افتح رابط التفعيل، وإن لم يصلك فاطلبه من الدعم.", "The red badge “Not linked” at the top means this browser is not linked to your server yet. You do not need to enter any token yourself — just open the activation link, and ask support for it if you did not get one.")) + "</div>" : "") +
+      (step === 1 ? '<div class="gd-call warn">⚠️ ' + (owner ? T("أنت المالك: أدخل رمز هذا السيرفر من إدارة السيرفرات، فيصل تلقائياً لحساب الزبون المربوط به.", "You are the owner: enter this server's key in server management; it then reaches the customer account linked to it by itself.")
+                                                           : T("لوحتك لم تُفعَّل على سيرفرك بعد. إن بقيت هذه الرسالة أكثر من 10 دقائق بعد إخبارك بأن السيرفر جاهز، تواصل مع الدعم.", "Your dashboard is not active on your server yet. If this message stays more than 10 minutes after you were told the server is ready, contact support.")) + "</div>" : "") +
       (step >= 2 ? '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="glh-open">' + T("فتح نافذة الدخول", "Open the login window") + "</button></div>" +
                    (step === 2 ? '<p class="note">' + T("إن فتحت النافذة يدوياً قبل أن تصل اللعبة لشاشة الدخول فلن يُرسل الكود — انتظر حتى تظهر عبارة «اللعبة تنتظر تسجيل الدخول».", "If you open the window by hand before the game reaches its login screen the code will not be sent — wait for “The game is waiting for a login”.") + "</p>" : "") : "");
     const b = c.querySelector("#glh-open"); if (b) b.onclick = () => window.glOpen(true);
@@ -5098,7 +5100,7 @@ function getGhToken(path) {
 })();
 function promptGhToken() {
   if (!(window.kbIsOwner && window.kbIsOwner())) {          // v-tok: tokens are managed on the admin page only
-    try { setMsg("m-status", L("الربط يديره المسؤول — اطلب منه رابط التفعيل.", "The connection is managed by the admin - ask for the activation link."), "err"); } catch (_) {}
+    try { setMsg("m-status", L("تفعيل لوحتك يتم من الدعم. إن لم تُفعَّل خلال دقائق تواصل مع الدعم.", "Your dashboard is activated by support. If it is not active within minutes, contact support."), "err"); } catch (_) {}
     return;
   }
   const cur = getGhToken();
@@ -8899,6 +8901,28 @@ body.kb-staffrole #bnav,body.kb-staffrole #kbar-live,body.kb-staffrole #state,bo
       try { showInfo({ name: I[0], hint: I[1] }); } catch (_) { alert(I[0] + "\n\n" + I[1]); } });
   });
 
+  /* ---------- LINK-01: the customer's browser gets its server key at sign-in (the owner stored it once in server management) ---------- */
+  let linkTry = 0;
+  async function myLink() {
+    const a = window.kbMeAcc && window.kbMeAcc(); if (!a || !tok() || document.body.classList.contains("kb-locked")) return;
+    if (a.role === "owner" || a.role === "admin" || !a.server) return;
+    let have = ""; try { have = localStorage.getItem("kb_gh_tok:" + a.server) || ""; } catch (_) {}
+    if (Date.now() - linkTry < (have ? 6 * 3600e3 : 60e3)) return; linkTry = Date.now();
+    const r = await rpc("kb_my_link", { p_tok: tok() });
+    if (!r || !r.linked || !r.k || r.sid !== a.server) return;
+    if (r.k === have) return;
+    try { localStorage.setItem("kb_gh_tok:" + r.sid, r.k); const g0 = localStorage.getItem("kb_gh_token") || ""; if (!g0 || g0 === have) localStorage.setItem("kb_gh_token", r.k);   // the servers list is read with the general key
+      if (localStorage.getItem("kb_server") !== r.sid) localStorage.setItem("kb_server", r.sid); } catch (_) { return; }
+    location.reload();
+  }
+  window.addEventListener("load", () => setInterval(() => { myLink().catch(() => {}); }, 4000));
+  // owner / admin: every server key saved in this browser is also stored in the database, so customers get it by themselves
+  window.kbSrvTokPush = async (sid, key) => { const t = tok(); if (!t || !sid) return null; const mark = "kb_tok_pushed:" + sid, sig = key ? key.slice(0, 6) + key.length + key.slice(-4) : "-";
+    try { if (localStorage.getItem(mark) === sig) return { ok: true, same: true }; } catch (_) {}
+    const r = await rpc("kb_srv_tok_set", { p_tok: t, p_sid: sid, p_key: key || "" }); if (r && r.ok) { try { localStorage.setItem(mark, sig); } catch (_) {} } return r; };
+  window.addEventListener("load", () => setInterval(() => { try { if (!/^(owner|admin)$/.test(role())) return;
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("kb_gh_tok:") === 0) window.kbSrvTokPush(k.slice(10), localStorage.getItem(k) || ""); } } catch (_) {} }, 20000));
+
   /* ---------- RESET-01: forgotten password (signed out) ---------- */
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
   async function hashPw(pw, salt) { const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
@@ -9329,9 +9353,11 @@ body.kb-staffrole #bnav,body.kb-staffrole #kbar-live,body.kb-staffrole #state,bo
       if (!/^(ghp_|github_pat_)[A-Za-z0-9_]{20,}$/.test(v.trim())) { msg("الرمز غير صحيح — يبدأ بـ ghp_ أو github_pat_", "err"); return; }
       try { localStorage.setItem(tokKey(sid), v.trim()); if (!localStorage.getItem("kb_gh_token")) localStorage.setItem("kb_gh_token", v.trim()); } catch (_) {}
       msg("✅ حُفظ رمز " + sid, "ok");
+      try { if (window.kbSrvTokPush) window.kbSrvTokPush(sid, v.trim()).then(r => { if (r && r.ok) msg("✅ حُفظ رمز " + sid + " — يصل تلقائياً لحساب الزبون المربوط بهذا السيرفر عند دخوله", "ok"); }); } catch (_) {}
     } else if (t.dataset.tokDel) {
       try { localStorage.removeItem(tokKey(sid)); } catch (_) {}
       msg("حُذف رمز " + sid + " من هذا الجهاز", "ok");
+      try { localStorage.removeItem("kb_tok_pushed:" + sid); if (window.kbSrvTokPush) window.kbSrvTokPush(sid, ""); } catch (_) {}
     } else {
       const link = location.origin + location.pathname + "#kbtok=" + encodeURIComponent(getTok(sid));
       try { await navigator.clipboard.writeText(link); msg("📋 نُسخ رابط التفعيل لـ " + sid + " — أرسله للعميل بشكل خاص", "ok"); } catch (_) { prompt("انسخ الرابط:", link); }
