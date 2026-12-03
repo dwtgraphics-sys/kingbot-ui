@@ -5631,6 +5631,7 @@ function checkCharChange(s) {
 // the marches / queue-monitor panels are fresh even while the main bot is busy. Newer data wins, per item.
 async function kbObserverOverlay(s) {
   if (!s || s._locked) return s;
+  if (s.private_hold) return s;                              // PRIV-01: the game is signed out - no account data from the observer either
   const op = String(curServer().status || "outbox/status.json").replace(/status\.json$/, "observer.json");
   let m = null; try { m = await ghApi(op, "GET"); } catch (_) { m = null; }
   if (!m || !m.content) return s;
