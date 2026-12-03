@@ -1832,7 +1832,7 @@ window.addEventListener("error", function(e) {
     <button class="btn primary" type="submit" id="kg-go"><span class="spin"></span><span id="kg-go-t">دخول</span></button>
     <div class="msg" id="m-kg"></div>
     <button type="button" class="kg-switch" id="kg-switch">ليس لديك حساب؟ <b>إنشاء حساب جديد</b></button>
-    <a class="kg-forgot" id="kg-forgot" href="https://discord.gg/MJWvUJvJC" target="_blank" rel="noopener">نسيت كلمة المرور؟ تواصل مع الدعم</a>
+    <a class="kg-forgot" id="kg-forgot" href="https://discord.gg/MJWvUJvJC" target="_blank" rel="noopener">نسيت كلمة المرور؟</a>
     <p class="kg-note">هذا الحساب خاص بلوحة التحكم فقط ومنفصل عن حساب اللعبة.</p>
     <button type="button" class="kg-back" id="kg-back">→ العودة إلى الرئيسية</button>
   </form>
@@ -2724,6 +2724,31 @@ window.addEventListener("error", function(e) {
     </div>
 
     <!-- TOOLS-00: referrals + free tools (each tool page is filled by its roadmap item) -->
+    <!-- STAFF-02: the staff workspace (coordinator: subscribers; marketer: marketing numbers; owner/admin: both + jobs) -->
+    <div class="view" id="v-staff">
+      <section class="panel" id="stf-mkt" hidden>
+        <div class="panel-head"><h2>📣 التسويق والإعلام <button type="button" class="info-btn" data-x="stf-mkt" aria-label="شرح">❗</button></h2></div>
+        <div class="hl-grid" id="stf-mkt-kpi"></div>
+        <h3 class="sd-sub">التسجيلات آخر 30 يوماً</h3><div id="stf-mkt-days" class="stf-bars"></div>
+        <h3 class="sd-sub">أفضل المُحيلين</h3><div id="stf-mkt-ref"></div>
+        <h3 class="sd-sub">أكواد الخصم المستخدمة</h3><div id="stf-mkt-promo"></div>
+        <div class="msg" id="m-stf-mkt"></div>
+      </section>
+      <section class="panel" id="stf-subs" hidden>
+        <div class="panel-head"><h2>👥 المشتركون <button type="button" class="info-btn" data-x="stf-subs" aria-label="شرح">❗</button></h2></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input type="search" id="stf-q" placeholder="بحث بالاسم أو البريد…" style="flex:1;min-width:160px"><button type="button" class="btn" id="stf-reload">تحديث</button></div>
+        <div id="stf-list" style="overflow-x:auto"></div><div class="msg" id="m-stf-subs"></div>
+      </section>
+      <section class="panel" id="stf-jobs" hidden>
+        <div class="panel-head"><h2>🧑‍💼 وظائف الموظفين <button type="button" class="info-btn" data-x="stf-jobs" aria-label="شرح">❗</button></h2></div>
+        <p class="gd-p">اختر حساباً مسجلاً في اللوحة وأعطه وظيفة. يدخل الموظف من «دخول العملاء» باسمه وكلمة مروره.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><input id="stf-job-u" type="text" maxlength="30" placeholder="اسم المستخدم" dir="ltr" style="flex:1;min-width:140px">
+          <select id="stf-job-r"><option value="coordinator">منسّق</option><option value="marketer">مسوّق</option><option value="user">مشترك عادي (إلغاء الوظيفة)</option></select>
+          <button type="button" class="btn primary" id="stf-job-go">حفظ</button></div>
+        <div class="msg" id="m-stf-jobs"></div>
+        <h3 class="sd-sub">آخر ما فعله الموظفون</h3><div id="stf-audit" style="overflow-x:auto"></div>
+      </section>
+    </div>
     <div class="view" id="v-ref">
       <section class="panel">
         <div class="panel-head"><h2>🤝 الإحالات <button type="button" class="info-btn" data-info="ref" aria-label="شرح">❗</button></h2></div>
@@ -6468,7 +6493,7 @@ document.getElementById("cond-ic").innerHTML = gsvg("conduct", 46);
     $g("kb-welcome").hidden = true; const bv = $g("kbw-bg"); if (bv) { bv.pause(); bv.removeAttribute("src"); }
     document.body.classList.remove("kb-locked"); render();
   }
-  function isActive(a) { return a.role === "owner" || a.role === "admin" || (!!a.sub_until && Date.parse(a.sub_until) > Date.now() && !a.sub_paused); }
+  function isActive(a) { return a.role === "owner" || a.role === "admin" || a.role === "coordinator" || a.role === "marketer" || (!!a.sub_until && Date.parse(a.sub_until) > Date.now() && !a.sub_paused); }
   function showWelcome() {
     applyOwnerGate(); const ac = $g("acc-admin"); if (ac) ac.hidden = true;
     const w = $g("kb-welcome"); w.hidden = false; document.body.classList.add("kb-locked");
@@ -8746,6 +8771,136 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
 })();
 </script>
 <style>.dc-t{width:100%;border-collapse:collapse;font-size:14px}.dc-t th,.dc-t td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:center;white-space:nowrap}.dc-t tbody th{text-align:start;font-weight:600}.dc-t thead th{font-size:12px;opacity:.8}</style>
+<style>.stf-bars{display:flex;align-items:flex-end;gap:2px;height:70px;margin:6px 0 4px}.stf-bars i{flex:1;background:linear-gradient(#f0c56a,#b9862c);border-radius:3px 3px 0 0;min-height:2px}
+#v-staff section[hidden]{display:none!important}
+body.kb-staffrole #bnav,body.kb-staffrole #kbar-live,body.kb-staffrole #state,body.kb-staffrole #conn,body.kb-staffrole #m-status,body.kb-staffrole .rail button[data-v],body.kb-staffrole #b-send2,body.kb-staffrole #kbar-mpop [data-go]:not([data-go="v-staff"]):not([data-go="v-ref"]):not([data-go="v-account"]):not([data-go="v-guide"]):not([data-go="v-contact"]){display:none!important}
+.kbf-ov{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.kbf-box{width:min(420px,100%);background:#17130e;border:1px solid #6b5326;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;color:#f1e6d0}
+.kbf-box h3{margin:0;color:#f0c56a}.kbf-box input{padding:11px 12px;border-radius:12px;border:1px solid #ffffff22;background:#0006;color:inherit;font:inherit}.kbf-box p{margin:0;font-size:14px;opacity:.85}</style>
+<script>
+/* ===== STAFF-02 (coordinator / marketer workspace) + RESET-01 (forgotten password) - both talk to the accounts database ===== */
+(function () {
+  const U = "https://zapbfxomxswmgbjvhtom.supabase.co/rest/v1/rpc/", K = "sb_publishable_q42uahZowV-weH2-4u7bCQ_m_Jb0dWk";
+  const rpc = async (fn, a) => { try { const r = await fetch(U + fn, { method: "POST", headers: { apikey: K, "Content-Type": "application/json" }, body: JSON.stringify(a || {}) }); if (!r.ok) return { error: r.status === 404 ? "no_db" : "http" }; return await r.json(); } catch (_) { return { error: "net" }; } };
+  const tok = () => { try { return JSON.parse(localStorage.getItem("kb_db_tok") || "null"); } catch (_) { return null; } };
+  const T = (a, e) => window.L ? window.L(a, e) : a, $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const say = (id, t, cls) => { const m = $(id); if (m) { m.className = "msg" + (cls ? " " + cls : ""); m.textContent = t || ""; } };
+  const ERR = { auth: ["لا تملك صلاحية هذا الإجراء.", "You are not allowed to do this."], protected: ["هذا الحساب محمي (مالك أو موظف).", "This account is protected (owner or staff)."],
+    not_found: ["لا يوجد حساب بهذا الاسم.", "No account with this name."], limit: ["وصلت حد التجديدات اليومي (30).", "Daily renewal limit reached (30)."],
+    no_db: ["قاعدة البيانات لم تُحدَّث بعد (شغّل ملف SQL).", "The database is not updated yet (run the SQL file)."], net: ["تعذّر الاتصال. حاول مرة أخرى.", "Connection failed. Try again."] };
+  const errT = r => { const e = ERR[(r && r.error) || ""]; return e ? T(e[0], e[1]) : T("تعذّر التنفيذ.", "Could not do it."); };
+  const role = () => { try { const a = window.kbMeAcc && window.kbMeAcc(); return (a && a.role) || ""; } catch (_) { return ""; } };
+  const fmtD = t => { const d = Date.parse(t || ""); return isNaN(d) ? "—" : new Date(d).toLocaleDateString(window.KBLOC ? KBLOC() : undefined, { year: "numeric", month: "short", day: "numeric" }); };
+
+  /* ---------- the workspace ---------- */
+  let rows = [];
+  function drawSubs() {
+    const q = ($("stf-q").value || "").trim().toLowerCase(), now = Date.now();
+    const list = rows.filter(x => !q || (x.u + " " + (x.email || "")).toLowerCase().includes(q));
+    const st = x => x.role !== "user" ? "👔 " + (x.role === "coordinator" ? T("منسّق", "Coordinator") : T("مسوّق", "Marketer")) : x.sub_paused ? "⏸ " + T("موقوف", "Paused")
+      : !x.sub_until ? "— " + T("غير مشترك", "No subscription") : Date.parse(x.sub_until) <= now ? "⛔ " + T("منتهٍ", "Expired") : "✅ " + T("حتى", "Until") + " " + fmtD(x.sub_until);
+    $("stf-list").innerHTML = list.length ? '<table class="dc-t"><thead><tr><th>' + [T("الحساب", "Account"), T("الحالة", "Status"), T("الدفع", "Payment")].join("</th><th>") + "</th></tr></thead><tbody>" +
+      list.slice(0, 300).map(x => "<tr><th>" + esc(x.u) + "<br><small dir=ltr style='opacity:.7;font-weight:400'>" + esc(x.email || "") + "</small></th><td>" + esc(st(x)) + '<div style="margin-top:6px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap">' +
+        (x.role === "user" ? '<button type="button" class="btn" data-stf="extend" data-u="' + esc(x.u) + '">+30 ' + T("يوم", "days") + '</button> <button type="button" class="btn" data-stf="' + (x.sub_paused ? "resume" : "pause") + '" data-u="' + esc(x.u) + '">' + (x.sub_paused ? "▶" : "⏸") + "</button>" : "") + (/^(owner|admin)$/.test(role()) ? ' <button type="button" class="btn" data-stf="code" data-u="' + esc(x.u) + '" title="' + esc(T("رمز استعادة كلمة المرور", "Password reset code")) + '">🔑</button>' : "") + "</div></td><td>" + (x.pay === "pending" ? "🟡 " + T("ينتظر التأكيد", "Pending") : x.pay === "paid" ? "🟢" : "—") + "</td></tr>").join("") + "</tbody></table>"
+      : '<p class="note">' + T("لا توجد حسابات.", "No accounts.") + "</p>";
+  }
+  async function loadSubs() {
+    const d = await rpc("kb_staff_subs", { p_tok: tok() });
+    if (!d || d.error) { say("m-stf-subs", errT(d), "err"); return; }
+    say("m-stf-subs", ""); rows = d.users || []; drawSubs();
+    const au = $("stf-audit"); if (au && d.audit) { const AN = { extend: T("تجديد", "Renewal"), pause: T("إيقاف", "Pause"), resume: T("تشغيل", "Resume"), role: T("وظيفة", "Job"), reset: T("تغيير كلمة المرور", "Password reset"), reset_code: T("رمز استعادة", "Reset code") };
+      au.innerHTML = d.audit.length ? '<table class="dc-t"><tbody>' + d.audit.map(x => "<tr><td>" + esc(String(x.at || "").slice(0, 16).replace("T", " ")) + "</td><th>" + esc(x.by) + "</th><td>" + esc(AN[x.act] || x.act) + "</td><td>" + esc(x.u || "") + (x.detail && x.detail.days ? " +" + esc(x.detail.days) : "") + (x.detail && x.detail.to ? " → " + esc(x.detail.to) : "") + "</td></tr>").join("") + "</tbody></table>" : '<p class="note">—</p>'; }
+  }
+  async function loadMkt() {
+    const d = await rpc("kb_mkt_stats", { p_tok: tok() });
+    if (!d || d.error) { say("m-stf-mkt", errT(d), "err"); return; }
+    say("m-stf-mkt", "");
+    const conv = d.total ? Math.round(100 * d.active / d.total) : 0;
+    $("stf-mkt-kpi").innerHTML = [[T("كل الحسابات", "All accounts"), d.total], [T("جديد آخر 7 أيام", "New, last 7 days"), d.d7], [T("جديد آخر 30 يوماً", "New, last 30 days"), d.d30], [T("مشتركون الآن", "Subscribed now"), d.active],
+      [T("نسبة التحويل", "Conversion"), conv + "%"], [T("جاؤوا بإحالة", "Came by referral"), d.referred], [T("إحالات دفعت", "Referrals that paid"), d.ref_paid]].map(x => "<div><small>" + esc(x[0]) + "</small><b>" + esc(x[1]) + "</b></div>").join("");
+    const days = {}; (d.by_day || []).forEach(x => { days[x.d] = x.n; }); const arr = []; for (let i = 29; i >= 0; i--) { const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); arr.push([k, days[k] || 0]); }
+    const mx = Math.max(1, ...arr.map(x => x[1]));
+    $("stf-mkt-days").innerHTML = arr.map(x => '<i title="' + x[0] + ": " + x[1] + '" style="height:' + Math.round(100 * x[1] / mx) + '%"></i>').join("");
+    const tbl = (a, f) => a && a.length ? '<table class="dc-t"><tbody>' + a.map(f).join("") + "</tbody></table>" : '<p class="note">' + T("لا شيء بعد.", "Nothing yet.") + "</p>";
+    $("stf-mkt-ref").innerHTML = tbl(d.top_ref, x => "<tr><th>" + esc(x.u) + "</th><td>" + esc(x.n) + " " + T("تسجيل", "sign-ups") + "</td><td>" + esc(x.paid) + " " + T("دفع", "paid") + "</td></tr>");
+    $("stf-mkt-promo").innerHTML = tbl(d.promos, x => "<tr><th dir=ltr>" + esc(x.code) + "</th><td>" + esc(x.n) + "</td></tr>");
+  }
+  let lastRole = null, lastLoad = 0;
+  function sync() {
+    const r = role(), v = $("v-staff"); if (!v) return;
+    const boss = r === "owner" || r === "admin", co = r === "coordinator", mk = r === "marketer", any = boss || co || mk;
+    if (r !== lastRole) { lastRole = r; lastLoad = 0;
+      $("stf-subs").hidden = !(boss || co); $("stf-mkt").hidden = !(boss || mk); $("stf-jobs").hidden = !boss;
+      document.body.classList.toggle("kb-staffrole", co || mk);
+      let b = document.querySelector('#kbar-mpop [data-go="v-staff"]'); const pop = $("kbar-mpop");
+      if (!b && pop) { b = document.createElement("button"); b.type = "button"; b.dataset.go = "v-staff"; b.innerHTML = "<span>👔</span> "; b.appendChild(document.createTextNode(T("مساحة الموظفين", "Staff workspace")));
+        b.addEventListener("click", () => { try { showView("v-staff"); pop.classList.remove("open"); } catch (_) {} }); pop.insertBefore(b, pop.firstChild); }
+      if (b) b.hidden = !any;
+      if ((co || mk) && !document.body.classList.contains("kb-locked")) { try { showView("v-staff"); } catch (_) {} }
+    }
+    if (any && v.classList.contains("show") && !document.hidden && Date.now() - lastLoad > 60000 && tok()) { lastLoad = Date.now(); if (boss || co) loadSubs(); if (boss || mk) loadMkt(); }
+    if ((co || mk) && !v.classList.contains("show") && !document.body.classList.contains("kb-locked")) { const cur = document.querySelector(".view.show"); if (cur && !/^v-(ref|account|guide|contact)$/.test(cur.id)) { try { showView("v-staff"); } catch (_) {} } }
+  }
+  window.addEventListener("load", () => {
+    setInterval(() => { try { sync(); } catch (_) {} }, 1500);
+    $("stf-q").addEventListener("input", drawSubs); $("stf-reload").addEventListener("click", () => { lastLoad = 0; sync(); });
+    $("stf-list").addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-stf]"); if (!b) return;
+      const act = b.dataset.stf, u = b.dataset.u;
+      if (act === "code") { try { const r = await window.kbAdminResetCode(u); say("m-stf-subs", "🔑 " + T("رمز الاستعادة لـ ", "Reset code for ") + u + ": " + r.code + T(" — صالح 30 دقيقة. أرسله للمشترك ليكتبه في «نسيت كلمة المرور؟».", " — valid 30 minutes. Send it to the customer to type under “Forgot password?”."), "ok"); } catch (err) { say("m-stf-subs", err.message, "err"); } return; }
+      if (act === "extend" && !confirm(T("تجديد اشتراك ", "Renew the subscription of ") + u + T(" 30 يوماً؟", " for 30 days?"))) return;
+      b.disabled = true; const r = await rpc("kb_coord_set", { p_tok: tok(), p_u: u, p_act: act, p_days: act === "extend" ? 30 : null }); b.disabled = false;
+      if (!r || r.error) { say("m-stf-subs", errT(r), "err"); return; } say("m-stf-subs", "✅ " + T("تم.", "Done."), "ok"); loadSubs(); });
+    $("stf-job-go").addEventListener("click", async () => { const u = ($("stf-job-u").value || "").trim(); if (!u) return;
+      const r = await rpc("kb_set_role", { p_tok: tok(), p_u: u, p_role: $("stf-job-r").value });
+      if (!r || r.error) { say("m-stf-jobs", errT(r), "err"); return; } say("m-stf-jobs", "✅ " + T("تم. يدخل الموظف من جديد ليرى مساحته.", "Done. The staff member signs in again to see the workspace."), "ok"); $("stf-job-u").value = ""; loadSubs(); });
+    document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('.info-btn[data-x^="stf-"]'); if (!b) return; e.preventDefault();
+      const I = { "stf-mkt": [T("التسويق والإعلام", "Marketing"), T("أرقام فقط: كم حساباً سُجّل، كم اشترك، من أين جاؤوا (إحالة أو كود خصم). لا تظهر هنا بيانات شخصية للمشتركين، والأسماء مختصرة.", "Numbers only: how many accounts signed up, how many subscribed and where they came from (referral or promo code). No personal data is shown and names are shortened.")],
+        "stf-subs": [T("المشتركون", "Subscribers"), T("جدول حسابات اللوحة. «+30 يوم» يمدّد الاشتراك 30 يوماً من تاريخ انتهائه (أو من اليوم إن كان منتهياً). ⏸ يوقف الاشتراك مؤقتاً و▶ يعيده. المنسّق لا يستطيع تغيير الوظائف أو كلمات المرور، وكل إجراء يُسجَّل باسمه ويراه المالك.", "The dashboard accounts. “+30 days” extends the subscription 30 days from its end (or from today if it has ended). ⏸ pauses it and ▶ resumes it. A coordinator cannot change jobs or passwords, and every action is recorded under their name for the owner.")],
+        "stf-jobs": [T("وظائف الموظفين", "Staff jobs"), T("المنسّق: يرى المشتركين ويجدّد ويوقف الاشتراكات (حتى 30 تجديداً في اليوم). المسوّق: يرى أرقام التسويق فقط. كلاهما لا يرى السيرفرات ولا إعدادات البوت. الموظف يخرج تلقائياً عند تغيير وظيفته ويدخل من جديد.", "Coordinator: sees subscribers, renews and pauses subscriptions (up to 30 renewals a day). Marketer: sees marketing numbers only. Neither sees the servers or the bot settings. A staff member is signed out when the job changes and signs in again.")] }[b.dataset.x];
+      try { showInfo({ name: I[0], hint: I[1] }); } catch (_) { alert(I[0] + "\n\n" + I[1]); } });
+  });
+
+  /* ---------- RESET-01: forgotten password (signed out) ---------- */
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  async function hashPw(pw, salt) { const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 120000 }, key, 256)); }
+  function forgot() {
+    const ov = document.createElement("div"); ov.className = "kbf-ov"; ov.dir = document.documentElement.dir || "rtl";
+    ov.innerHTML = '<form class="kbf-box" autocomplete="off"><h3>🔑 ' + esc(T("استعادة كلمة المرور", "Reset your password")) + '</h3><p id="kbf-t">' + esc(T("اكتب اسم المستخدم أو بريد حسابك، ونرسل لك رمزاً من 6 أرقام.", "Enter your username or account e-mail and we will send you a 6-digit code.")) + "</p>" +
+      '<input id="kbf-id" type="text" maxlength="80" dir="ltr" autocapitalize="none" placeholder="' + esc(T("اسم المستخدم أو البريد", "Username or e-mail")) + '">' +
+      '<div id="kbf-s2" hidden style="display:none;flex-direction:column;gap:10px"><input id="kbf-code" type="text" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="one-time-code" placeholder="' + esc(T("الرمز (6 أرقام)", "Code (6 digits)")) + '">' +
+      '<input id="kbf-p1" type="password" autocomplete="new-password" placeholder="' + esc(T("كلمة المرور الجديدة", "New password")) + '"><input id="kbf-p2" type="password" autocomplete="new-password" placeholder="' + esc(T("تأكيد كلمة المرور", "Repeat the password")) + '"></div>' +
+      '<div class="msg" id="kbf-m"></div><div class="row" style="gap:8px"><button type="submit" class="btn primary" id="kbf-go" style="flex:1">' + esc(T("أرسل الرمز", "Send the code")) + '</button><button type="button" class="btn" id="kbf-x">' + esc(T("إلغاء", "Cancel")) + "</button></div></form>";
+    document.body.appendChild(ov);
+    const q = s => ov.querySelector(s), m = (t, c) => { const e = q("#kbf-m"); e.className = "msg" + (c ? " " + c : ""); e.textContent = t || ""; };
+    let step = 1; try { const u = $("kg-u"); if (u && u.value) q("#kbf-id").value = u.value.trim(); } catch (_) {}
+    q("#kbf-x").addEventListener("click", () => ov.remove());
+    q("form").addEventListener("submit", async e => { e.preventDefault(); const id = (q("#kbf-id").value || "").trim(), go = q("#kbf-go"); if (id.length < 3) { m(T("اكتب اسم المستخدم أو البريد.", "Enter the username or e-mail."), "err"); return; }
+      go.disabled = true;
+      try {
+        if (step === 1) {
+          const r = await rpc("kb_reset_request", { p_id: id });
+          if (!r || r.error) { m(r && r.error === "no_mail" ? T("إرسال البريد غير مفعّل بعد. تواصل مع الدعم ليعطيك رمز الاستعادة.", "E-mail sending is not set up yet. Contact support for a reset code.") : errT(r), "err"); if (!(r && r.error === "no_mail")) return; }
+          else m(r.wait ? T("طلبت رمزاً قبل قليل. استعمل آخر رمز وصلك أو انتظر دقيقة.", "You asked for a code a moment ago. Use the last one or wait a minute.") : T("إن كان الحساب موجوداً فقد أرسلنا الرمز إلى بريده ✅ (افحص الرسائل غير المرغوبة).", "If the account exists, the code was sent to its e-mail ✅ (check spam)."), "ok");
+          step = 2; q("#kbf-id").readOnly = true; const s2 = q("#kbf-s2"); s2.hidden = false; s2.style.display = "flex"; go.textContent = T("غيّر كلمة المرور", "Change the password"); q("#kbf-code").focus(); return;
+        }
+        const code = (q("#kbf-code").value || "").replace(/\D/g, ""), p1 = q("#kbf-p1").value || "", p2 = q("#kbf-p2").value || "";
+        if (code.length !== 6) { m(T("اكتب الرمز المكوّن من 6 أرقام.", "Enter the 6-digit code."), "err"); return; }
+        if (p1.length < 8 || !/[A-Z]/.test(p1) || !/[a-z]/.test(p1)) { m(T("كلمة المرور: 8 أحرف على الأقل، فيها حرف كبير وحرف صغير.", "Password: at least 8 characters with an upper-case and a lower-case letter."), "err"); return; }
+        if (p1 !== p2) { m(T("كلمتا المرور غير متطابقتين.", "The passwords do not match."), "err"); return; }
+        const salt = hex(crypto.getRandomValues(new Uint8Array(16))), r = await rpc("kb_reset_apply", { p_id: id, p_code: code, p_salt: salt, p_hash: await hashPw(p1, salt) });
+        if (!r || r.error) { m({ code: T("الرمز غير صحيح.", "Wrong code."), expired: T("انتهت صلاحية الرمز. اطلب رمزاً جديداً.", "The code has expired. Ask for a new one."), tries: T("محاولات كثيرة. اطلب رمزاً جديداً.", "Too many tries. Ask for a new code.") }[(r && r.error) || ""] || errT(r), "err"); return; }
+        try { const u = $("kg-u"), p = $("kg-p"); if (u) u.value = r.u || id; if (p) { p.value = ""; p.focus(); } } catch (_) {}
+        ov.remove(); say("m-kg", "✅ " + T("تم تغيير كلمة المرور. ادخل بالكلمة الجديدة.", "Password changed. Sign in with the new one."), "ok");
+      } finally { go.disabled = false; }
+    });
+  }
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#kg-forgot"); if (!a) return; e.preventDefault(); forgot(); }, true);
+  // owner / admin: a code to hand over by hand when the e-mail does not arrive
+  window.kbAdminResetCode = async u => { const r = await rpc("kb_admin_reset_code", { p_tok: tok(), p_u: u }); if (!r || r.error) throw new Error(errT(r)); return r; };
+})();
+</script>
 <script>
 /* ===== ADM-01: admin control of every managed server (kingbot-syn/servers/index.json) ===== */
 (function () {

@@ -40,6 +40,28 @@ insert into public.kb_config (k, v) values ('plans', $cfg${"_doc": "PLAN-01: sub
 insert into public.kb_config (k, v) values ('community', $cfg${"_note": "Community links shown in the dashboard menu (TOOLS-00) and as quick pills above the assistant input (AI-03: discord, whatsapp or whatsapp_group, support). Empty = hidden; empty support = the dashboard's own support page. Public file - links only, no secrets.", "discord": "https://discord.gg/MJWvUJvJC", "whatsapp": "", "whatsapp_group": "", "telegram": "https://t.me/CrownKingsBot", "youtube": "", "support": ""}$cfg$::jsonb) on conflict (k) do nothing;
 insert into public.kb_config (k, v) values ('live', $cfg${"_note": "Live screen (GUIDE-09): stream views allowed per hour in each browser. Public file - no secrets.", "views_per_hour": 10}$cfg$::jsonb) on conflict (k) do nothing;
 
+-- STAFF-02: what staff did to an account (who, when, what) - read by the owner / admin
+create table if not exists public.kb_audit (
+  id  bigint generated always as identity primary key,
+  at  timestamptz not null default now(),
+  by_u text not null, u_norm text, act text not null, detail jsonb
+);
+alter table public.kb_audit enable row level security;
+
+-- RESET-01: password reset codes (hash only) and things the browser must never see (the mail service private key)
+create table if not exists public.kb_resets (
+  u_norm text primary key references public.kb_accounts (u_norm) on delete cascade,
+  code_hash text not null, exp timestamptz not null, tries int not null default 0,
+  sent timestamptz[] not null default '{}'
+);
+alter table public.kb_resets enable row level security;
+create table if not exists public.kb_secrets (k text primary key, v jsonb not null);
+alter table public.kb_secrets enable row level security;
+-- the EmailJS ids already used by the dashboard (public ids). The private key is added by the owner, once:
+--   update kb_secrets set v = v || '{"token": "PRIVATE_KEY"}' where k = 'mail';
+insert into public.kb_secrets (k, v) values ('mail', '{"service": "service_uipervn", "template": "template_fbbinhr", "user": "w4qsLy-wiVhUPx2dg", "token": "", "reply": "kingbot.rok@gmail.com"}'::jsonb)
+  on conflict (k) do nothing;
+
 alter table public.kb_accounts enable row level security;   -- no policy = no direct access for the browser
 alter table public.kb_sessions enable row level security;
 revoke all on public.kb_accounts, public.kb_sessions from anon, authenticated;
@@ -229,6 +251,7 @@ begin
     if h is null then continue; end if;                       -- a new row needs a password
     rl := coalesce(nullif(r ->> 'role', ''), old.role, 'user');
     if rl = 'admin' then rl := coalesce(old.role, 'user'); end if;
+    if old.role in ('coordinator', 'marketer') then rl := old.role; end if;   -- staff jobs change through kb_set_role only
     if old.role = 'owner' and a.role <> 'owner' and a.u_norm <> 'admin' then rl := 'owner'; end if;
     foreach k in array array['ref_by', 'ref_paid', 'ref_bonus', 'ref_days'] loop   -- referral marks are the server's
       r := r - k;
@@ -299,10 +322,187 @@ begin
                                    'cfg', (select v from kb_config where k = 'referral'));
 end $$;
 
+-- ---------- STAFF-02: coordinator and marketer ----------
+create or replace function public.kb_whoami(p_tok text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null then return null; end if;
+  return jsonb_build_object('u', a.data ->> 'u', 'role', a.role);
+end $$;
+
+-- owner / admin gives a customer account a staff job, or takes it back
+create or replace function public.kb_set_role(p_tok text, p_u text, p_role text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; t public.kb_accounts;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or not _kb_staff(a.role) then return jsonb_build_object('error', 'auth'); end if;
+  if p_role not in ('user', 'coordinator', 'marketer') then return jsonb_build_object('error', 'bad'); end if;
+  select * into t from kb_accounts where u_norm = _kb_norm(p_u);
+  if t.u_norm is null then return jsonb_build_object('error', 'not_found'); end if;
+  if t.role in ('owner', 'admin') or t.u_norm = a.u_norm then return jsonb_build_object('error', 'protected'); end if;
+  update kb_accounts set role = p_role, updated = now() where u_norm = t.u_norm;
+  delete from kb_sessions where u_norm = t.u_norm;             -- the new job starts with a fresh sign-in
+  insert into kb_audit (by_u, u_norm, act, detail) values (a.u_norm, t.u_norm, 'role', jsonb_build_object('from', t.role, 'to', p_role));
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- the subscribers table for owner / admin / coordinator (no password data, no owner / admin rows)
+create or replace function public.kb_staff_subs(p_tok text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; out jsonb;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or a.role not in ('owner', 'admin', 'coordinator') then return jsonb_build_object('error', 'auth'); end if;
+  select coalesce(jsonb_agg(jsonb_build_object('u', x.data ->> 'u', 'email', x.data ->> 'email', 'role', x.role,
+           'sub_until', x.data ->> 'sub_until', 'sub_paused', coalesce((x.data ->> 'sub_paused')::boolean, false),
+           'tier', x.data ->> 'tier', 'server', x.data ->> 'server', 'created', x.data ->> 'created',
+           'pay', x.data -> 'pay' ->> 'status', 'ref_by', x.data ->> 'ref_by') order by x.created desc), '[]'::jsonb)
+    into out from kb_accounts x where x.role not in ('owner', 'admin');
+  return jsonb_build_object('users', out, 'me', a.role,
+    'audit', case when _kb_staff(a.role) then (select coalesce(jsonb_agg(jsonb_build_object('at', _kb_iso(q.at), 'by', q.by_u, 'u', q.u_norm,
+                    'act', q.act, 'detail', q.detail)), '[]'::jsonb) from (select * from kb_audit order by id desc limit 50) q) else null end);
+end $$;
+
+-- coordinator (and owner / admin): add days to a customer's subscription, pause it or resume it. Nothing else.
+create or replace function public.kb_coord_set(p_tok text, p_u text, p_act text, p_days int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; t public.kb_accounts; nu timestamptz; d jsonb;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or a.role not in ('owner', 'admin', 'coordinator') then return jsonb_build_object('error', 'auth'); end if;
+  select * into t from kb_accounts where u_norm = _kb_norm(p_u);
+  if t.u_norm is null or t.role <> 'user' then return jsonb_build_object('error', 'protected'); end if;
+  if p_act = 'extend' then
+    if p_days is null or p_days < 1 or p_days > 366 then return jsonb_build_object('error', 'bad'); end if;
+    if a.role = 'coordinator' and (select count(*) from kb_audit where by_u = a.u_norm and act = 'extend' and at > now() - interval '1 day') >= 30 then
+      return jsonb_build_object('error', 'limit');           -- a coordinator: at most 30 renewals a day
+    end if;
+    nu := greatest(now(), coalesce(_kb_ts(t.data ->> 'sub_until'), now())) + make_interval(days => p_days);
+    d := jsonb_build_object('sub_until', _kb_iso(nu), 'sub_paused', false);
+  elsif p_act = 'pause' then d := jsonb_build_object('sub_paused', true);
+  elsif p_act = 'resume' then d := jsonb_build_object('sub_paused', false);
+  else return jsonb_build_object('error', 'bad');
+  end if;
+  update kb_accounts set data = data || d, updated = now() where u_norm = t.u_norm;
+  insert into kb_audit (by_u, u_norm, act, detail) values (a.u_norm, t.u_norm, p_act, jsonb_build_object('days', p_days, 'sub_until', d ->> 'sub_until'));
+  return jsonb_build_object('ok', true, 'sub_until', d ->> 'sub_until');
+end $$;
+
+-- marketing numbers for owner / admin / marketer: counts only, names shortened, no e-mail
+create or replace function public.kb_mkt_stats(p_tok text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or a.role not in ('owner', 'admin', 'marketer') then return jsonb_build_object('error', 'auth'); end if;
+  return jsonb_build_object(
+    'total', (select count(*) from kb_accounts where role = 'user'),
+    'd7', (select count(*) from kb_accounts where role = 'user' and created > now() - interval '7 days'),
+    'd30', (select count(*) from kb_accounts where role = 'user' and created > now() - interval '30 days'),
+    'active', (select count(*) from kb_accounts where role = 'user' and _kb_ts(data ->> 'sub_until') > now()
+                 and not coalesce((data ->> 'sub_paused')::boolean, false)),
+    'referred', (select count(*) from kb_accounts where data ? 'ref_by'),
+    'ref_paid', (select count(*) from kb_accounts where data ? 'ref_paid'),
+    'by_day', (select coalesce(jsonb_agg(jsonb_build_object('d', q.d, 'n', q.n) order by q.d), '[]'::jsonb) from (
+                 select to_char(created at time zone 'utc', 'YYYY-MM-DD') d, count(*) n from kb_accounts
+                  where role = 'user' and created > now() - interval '30 days' group by 1) q),
+    'top_ref', (select coalesce(jsonb_agg(jsonb_build_object('u', q.u, 'n', q.n, 'paid', q.p) order by q.n desc), '[]'::jsonb) from (
+                 select left(data ->> 'ref_by', 3) || '***' u, count(*) n, count(*) filter (where data ? 'ref_paid') p
+                   from kb_accounts where data ? 'ref_by' group by data ->> 'ref_by' order by 2 desc limit 15) q),
+    'promos', (select coalesce(jsonb_agg(jsonb_build_object('code', q.c, 'n', q.n) order by q.n desc), '[]'::jsonb) from (
+                 select upper(btrim(data ->> 'promo')) c, count(*) n from kb_accounts
+                  where coalesce(btrim(data ->> 'promo'), '') <> '' group by 1 order by 2 desc limit 30) q),
+    'me', a.role, 'my_u', a.data ->> 'u');
+end $$;
+
+-- ---------- RESET-01: forgotten password ----------
+create or replace function public._kb_code() returns text language sql volatile as
+$$ select (100000 + (('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 7))::bit(28)::int % 900000))::text $$;
+
+-- step 1: a code goes to the account's e-mail (sent by the database, the browser never sees it).
+-- The answer is the same whether the account exists or not.
+create or replace function public.kb_reset_request(p_id text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; r public.kb_resets; code text; m jsonb; recent timestamptz[];
+begin
+  select * into a from kb_accounts where (u_norm = _kb_norm(p_id) or email_norm = _kb_norm(p_id)) and u_norm <> 'admin'
+   order by (u_norm = _kb_norm(p_id)) desc limit 1;
+  if a.u_norm is null or coalesce(a.email_norm, '') = '' or coalesce((a.data ->> 'disabled')::boolean, false) then
+    return jsonb_build_object('ok', true);
+  end if;
+  select * into r from kb_resets where u_norm = a.u_norm;
+  recent := array(select t from unnest(coalesce(r.sent, '{}'::timestamptz[])) t where t > now() - interval '1 hour');
+  if exists (select 1 from unnest(recent) t where t > now() - interval '1 minute') or coalesce(array_length(recent, 1), 0) >= 5 then
+    return jsonb_build_object('ok', true, 'wait', true);
+  end if;
+  select v into m from kb_secrets where k = 'mail';
+  if m is null then return jsonb_build_object('error', 'no_mail'); end if;
+  code := _kb_code();
+  begin
+    execute 'select net.http_post(url := $1, body := $2, headers := $3)'
+      using 'https://api.emailjs.com/api/v1.0/email/send',
+            jsonb_strip_nulls(jsonb_build_object('service_id', m ->> 'service', 'template_id', m ->> 'template', 'user_id', m ->> 'user',
+              'accessToken', nullif(m ->> 'token', ''),
+              'template_params', jsonb_build_object('to_email', a.data ->> 'email', 'username', a.data ->> 'u', 'code', code,
+                                                    'email', coalesce(m ->> 'reply', '')))),
+            '{"Content-Type": "application/json"}'::jsonb;
+  exception when others then
+    return jsonb_build_object('error', 'no_mail');
+  end;
+  insert into kb_resets (u_norm, code_hash, exp, tries, sent) values (a.u_norm, _kb_sha(a.u_norm || ':' || code), now() + interval '15 minutes', 0, recent || now())
+    on conflict (u_norm) do update set code_hash = excluded.code_hash, exp = excluded.exp, tries = 0, sent = excluded.sent;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- the salt for the new password is made in the browser; step 2 checks the code and stores the new hash
+create or replace function public.kb_reset_apply(p_id text, p_code text, p_salt text, p_hash text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; r public.kb_resets;
+begin
+  if coalesce(p_hash, '') !~ '^[0-9a-f]{64}$' or coalesce(p_salt, '') !~ '^[0-9a-f]{16,64}$' then return jsonb_build_object('error', 'bad'); end if;
+  select * into a from kb_accounts where (u_norm = _kb_norm(p_id) or email_norm = _kb_norm(p_id)) and u_norm <> 'admin'
+   order by (u_norm = _kb_norm(p_id)) desc limit 1;
+  if a.u_norm is null then return jsonb_build_object('error', 'code'); end if;
+  select * into r from kb_resets where u_norm = a.u_norm;
+  if r.u_norm is null or r.exp < now() then return jsonb_build_object('error', 'expired'); end if;
+  if r.tries >= 5 then return jsonb_build_object('error', 'tries'); end if;
+  if r.code_hash <> _kb_sha(a.u_norm || ':' || regexp_replace(coalesce(p_code, ''), '\D', '', 'g')) then
+    update kb_resets set tries = tries + 1 where u_norm = a.u_norm;
+    return jsonb_build_object('error', 'code');
+  end if;
+  update kb_accounts set salt = p_salt, hash = p_hash, fails = 0, updated = now(),
+         data = (data - 'must_change') || jsonb_build_object('pw_changed', _kb_iso(now())) where u_norm = a.u_norm;
+  delete from kb_resets where u_norm = a.u_norm;
+  delete from kb_sessions where u_norm = a.u_norm;
+  insert into kb_audit (by_u, u_norm, act, detail) values (a.u_norm, a.u_norm, 'reset', null);
+  return jsonb_build_object('ok', true, 'u', a.data ->> 'u');
+end $$;
+
+-- owner / admin: a reset code to hand to the customer by hand (when the e-mail does not arrive)
+create or replace function public.kb_admin_reset_code(p_tok text, p_u text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.kb_accounts; t public.kb_accounts; code text;
+begin
+  a := _kb_auth(p_tok);
+  if a.u_norm is null or not _kb_staff(a.role) then return jsonb_build_object('error', 'auth'); end if;
+  select * into t from kb_accounts where u_norm = _kb_norm(p_u);
+  if t.u_norm is null or t.role in ('owner', 'admin') then return jsonb_build_object('error', 'protected'); end if;
+  code := _kb_code();
+  insert into kb_resets (u_norm, code_hash, exp, tries, sent) values (t.u_norm, _kb_sha(t.u_norm || ':' || code), now() + interval '30 minutes', 0, '{}')
+    on conflict (u_norm) do update set code_hash = excluded.code_hash, exp = excluded.exp, tries = 0;
+  insert into kb_audit (by_u, u_norm, act, detail) values (a.u_norm, t.u_norm, 'reset_code', null);
+  return jsonb_build_object('ok', true, 'code', code, 'minutes', 30);
+end $$;
+
 -- only these are open to the browser
 revoke all on all functions in schema public from public, anon, authenticated;
 grant execute on function public.kb_salt(text), public.kb_login(text, text), public.kb_me(text), public.kb_logout(text),
   public.kb_peek(text, text), public.kb_register(jsonb), public.kb_save_self(text, jsonb),
   public.kb_admin_save(text, jsonb, jsonb, jsonb), public.kb_config_get(), public.kb_config_set(text, text, jsonb),
-  public.kb_ref_stats(text) to anon, authenticated;
+  public.kb_ref_stats(text), public.kb_whoami(text), public.kb_set_role(text, text, text), public.kb_staff_subs(text),
+  public.kb_coord_set(text, text, text, int), public.kb_mkt_stats(text), public.kb_reset_request(text),
+  public.kb_reset_apply(text, text, text, text), public.kb_admin_reset_code(text, text) to anon, authenticated;
 notify pgrst, 'reload schema';
