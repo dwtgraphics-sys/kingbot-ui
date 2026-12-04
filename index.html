@@ -4786,7 +4786,11 @@ function barbBox(t, chain) {
   };
   draw();
   const row = (...kids) => { const r = el("div", "bq-row"); r.append(...kids); w.appendChild(r); return r; };
-  row(el("span", null, L("مستوى البرابرة", "Barbarian level")), numIn(t, "min_level", 1, 55), el("span", null, "–"), numIn(t, "max_level", 1, 55));
+  { const lo = numIn(t, "min_level", 1, 55), hi = numIn(t, "max_level", 1, 55);   // the range stays in order (min 31 with max 15 was saved)
+    lo.addEventListener("change", () => { if (+t.min_level > +t.max_level) { t.max_level = t.min_level; hi.value = t.max_level; } });
+    hi.addEventListener("change", () => { if (+t.max_level < +t.min_level) { t.min_level = t.max_level; lo.value = t.min_level; } });
+    if (+t.min_level > +t.max_level) { t.max_level = t.min_level; hi.value = t.max_level; }
+    row(el("span", null, L("مستوى البرابرة", "Barbarian level")), lo, el("span", null, "–"), hi); }
   const lrow = (k, txt) => { const r = el("label", "bq-row"); r.append(chk(t, k), el("span", null, txt)); w.appendChild(r); return r; };
   if (!chain) {
     row(el("span", null, L("عدد الجيوش للهدف الواحد", "Armies per target")), numIn(t, "per_target", 1, 5));
