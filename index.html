@@ -3372,7 +3372,7 @@ const ROUTINE_ICON = { gather_gems: "gem", gather: "food", collect_city: "castle
   read_mail: "mail", events: "trophy", merchant: "merchant", vip_shop: "vip", sunset_canyon: "canyon", lost_canyon: "lost", conduct_watch: "conduct", upgrade_troops: "upgrade" };
 /* v146: painted game icons (Higgsfield) — sprite icons.webp, 10 x 3 tiles */
 const ICON_IDX = { gather_gems: 0, gather: 1, collect_city: 2, train: 3, research: 4, heal: 5, build_upgrade: 6, tavern: 7, tavern_legendary: 8, materials: 9,
-  scout: 10, alliance_help: 11, alliance_gifts: 12, alliance_tech: 13, rally_fort: 14, attack_barbarians: 15, chain_barbarians: 15, join_rally: 16, auto_shield: 17, auto_recall: 17, daily_objectives: 18, vip_chests: 19,
+  attack_baulur: 15, scout: 10, alliance_help: 11, alliance_gifts: 12, alliance_tech: 13, rally_fort: 14, attack_barbarians: 15, chain_barbarians: 15, join_rally: 16, auto_shield: 17, auto_recall: 17, daily_objectives: 18, vip_chests: 19,
   read_mail: 20, events: 21, merchant: 22, vip_shop: 23, sunset_canyon: 24, lost_canyon: 25, conduct_watch: 26, upgrade_troops: 27, char_rotation: 28, presets: 29 };
 const ICON_PIC = { train: "assets/i/act-train.webp" };   // v575 (owner): the activity's own picture, transparent background
 function ricon(r) { if (ICON_PIC[r]) return '<span class="gimg gpic" style="background-image:url(' + ICON_PIC[r] + ')"></span>'; const i = ICON_IDX[r]; if (i == null) return ""; return '<span class="gimg" style="background-position:' + (i % 10) * 100 / 9 + '% ' + Math.floor(i / 10) * 50 + '%"></span>'; }
@@ -3690,6 +3690,7 @@ const GROUPS = [
   { name: "القتال", items: [
     { routine: "rally_fort", on: true, icon: "flag", name: "حشد على حصن البرابرة", hint: "عتاد تشين شي هوانغ · نوع الجنود من الإعدادات (رماة / مشاة / فرسان) · يتكرر بعد رجوعه حتى نفاد نقاط الحرب (بدون الاحتياطية)" },
     { routine: "attack_barbarians", icon: "sword", name: "مهاجمة البرابرة", hint: "تشكيلة تشين · يتتبع البرابرة ويضربهم واحداً تلو الآخر حتى نفاد نقاط الحرب" },
+    { routine: "attack_baulur", icon: "sword", name: "مهاجمة باولور (قريباً)", soon: true, hint: "❗ قريباً — زعيم معسكرات البرابرة · كل خانة مفعّلة جيش واحد · لا يستهلك نقاط الحرب · الإعدادات جاهزة والبوت قيد البرمجة" },
     { routine: "chain_barbarians", icon: "sword", name: "سلسلة البرابرة", hint: "الجيش يبقى على الخريطة وينتقل من بربري إلى التالي دون العودة للمدينة" },
     { routine: "join_rally", on: true, icon: "flag", name: "الانضمام للحشود", hint: "ينضم لحشود التحالف بجيوش الخانات · يفحص كل دقيقتين" },
     { routine: "auto_shield", icon: "shield", name: "الدرع التلقائي", hint: "تفعيل درع السلام" },
@@ -3711,6 +3712,7 @@ const ALL = GROUPS.flatMap(g => g.items);
 /* ---------- per-activity options (sent to the bot inside each task) ---------- */
 const KIND_NAMES = { food: "طعام", wood: "خشب", stone: "حجر", gold: "ذهب" };
 const OPTS = {
+  attack_baulur: [{ k: "queues", type: "baulurq", label: "", def: null }],   // v587: Attack Baulur (baulurBox)
   attack_barbarians: [{ k: "queues", type: "barb", label: "", def: null }],   // v525: troop queues (barbBox)
   chain_barbarians: [{ k: "queues", type: "barb", label: "", def: null, chain: true }],   // v538
   alliance_tech: [{ k: "every", type: "range", label: "يتفقد التبرعات كل (دقائق)", def: [120, 120], min: 30, max: 1440 }],
@@ -3849,6 +3851,7 @@ function buildOpts(routine, t) {
     if (o.type === "rally") { f.classList.add("wide"); lab.remove(); f.appendChild(rallyBox(t)); }
     if (o.type === "gatherq") { f.classList.add("wide"); lab.remove(); f.appendChild(gatherBox(t)); }
     if (o.type === "gemq") { f.classList.add("wide"); lab.remove(); f.appendChild(gemBox(t)); }
+    if (o.type === "baulurq") { f.classList.add("wide"); lab.remove(); f.appendChild(baulurBox(t)); }
     if (o.type === "trainq") { f.classList.add("wide"); lab.remove(); f.appendChild(trainBox(t)); }
     if (o.type === "button") { delete t[o.k]; const b = document.createElement("button"); b.type = "button"; b.className = "btn ubtn"; b.innerHTML = gsvg("upgrade", 22) + " " + o.text; b.addEventListener("click", () => o.run()); f.appendChild(b); }
     box.appendChild(f);
@@ -4692,6 +4695,55 @@ function gemBox(t) {
   lrow("hold_outside", L("إبقاء الجيش خارج المدينة (من منجم إلى منجم)", "Hold army outside city (gem to gem)"), soon2);
   lrow("steal", L("خطف المناجم (سباق الجيوش المتجهة إلى منجم)", "Steal gem mines (race armies already marching to a gem)"), soon2);
   lrow("stop_hospital_full", L("توقف عند امتلاء المستشفى", "Stop when the hospital is full"), soon2);
+  soon2.querySelectorAll("input").forEach(i => i.disabled = true); w.appendChild(soon2);
+  return w;
+}
+/* v587 (owner, 5 Dec): Attack Baulur - the boss of the barbarian camps; each queue that is on is one army */
+function baulurBox(t) {
+  const N = 5, TY = [["infantry", "مشاة", "Infantry"], ["cavalry", "فرسان", "Cavalry"], ["archer", "رماة", "Archer"], ["siege", "حصار", "Siege"]];
+  const fresh = () => ({ on: false, commander1: "", commander2: "", types: ["infantry", "cavalry", "archer"], limit_on: false, limit: 180000 });
+  if (!Array.isArray(t.queues) || !t.queues.length) t.queues = Array.from({ length: N }, fresh);
+  while (t.queues.length < N) t.queues.push(fresh());
+  t.queues = t.queues.slice(0, N).map(q => Object.assign(fresh(), q && typeof q === "object" ? q : {}));
+  const dflt = { round_wait_min: 10, chain_next: true, wait_on: false, wait_min: 5 };
+  Object.keys(dflt).forEach(k => { if (t[k] === undefined) t[k] = dflt[k]; });
+  t.times = 1;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const numIn = (obj, k, min, max, w) => { const i = el("input"); i.type = "number"; i.min = min; i.max = max; i.value = obj[k]; i.className = "bq-num"; if (w) i.style.width = w;
+    i.addEventListener("change", () => { obj[k] = Math.max(min, Math.min(max, Math.round(+i.value) || min)); i.value = obj[k]; }); return i; };
+  const chk = (obj, k, onch) => { const c = el("input"); c.type = "checkbox"; c.checked = !!obj[k]; c.addEventListener("change", () => { obj[k] = c.checked; if (onch) onch(); }); return c; };
+  const multi = (q, key, list) => { const b = el("div", "bq-ty"); list.forEach(([k, ar, en]) => { const l = el("label", "bq-tyb"); const cc = el("input"); cc.type = "checkbox"; cc.checked = (q[key] || []).includes(k);
+      cc.addEventListener("change", () => { q[key] = list.map(x => x[0]).filter(x => x === k ? cc.checked : (q[key] || []).includes(x)); l.classList.toggle("on", cc.checked); });
+      l.classList.toggle("on", cc.checked); l.append(cc, document.createTextNode(" " + L(ar, en))); b.appendChild(l); }); return b; };
+  const w = el("div", "bq");
+  const card = el("div", "bq-card"), head = el("div", "bq-head"), used = el("span", "bq-used");
+  head.append(el("b", null, L("خانات الجيوش", "Troop queues")), used); card.appendChild(head);
+  const tabs = el("div", "bq-tabs"), body = el("div", "bq-body"); card.append(tabs, body); w.appendChild(card);
+  let cur = Math.max(0, t.queues.findIndex(q => q.on));
+  const cmdBtn = (q, k, title) => { const b = el("button", "cmdbtn bq-cmd"); b.type = "button";
+    const paint = () => { b.textContent = q[k] ? ((typeof cmdName === "function" && cmdName(q[k])) || q[k]) : L("أي قائد متاح", "Any idle commander"); b.classList.toggle("empty", !q[k]); };
+    paint(); b.addEventListener("click", () => openCmdPicker(title, q[k] || "", v => { q[k] = v; paint(); })); return b; };
+  const draw = () => {
+    used.textContent = t.queues.filter(q => q.on).length + " / " + N + " " + L("مستخدمة", "in use");
+    tabs.innerHTML = ""; t.queues.forEach((q, i) => { const b = el("button", "bq-tab" + (i === cur ? " cur" : "") + (q.on ? " on" : ""), String(i + 1)); b.type = "button"; b.addEventListener("click", () => { cur = i; draw(); }); tabs.appendChild(b); });
+    const q = t.queues[cur]; body.innerHTML = ""; body.classList.toggle("off", !q.on);
+    const use = el("label", "bq-use"); const sw = el("span", "switch"); sw.append(chk(q, "on", draw), el("span")); use.append(sw, el("b", null, L("استخدام هذه الخانة", "Use this queue") + " #" + (cur + 1))); body.appendChild(use);
+    const grp = el("div", "bq-grp");
+    grp.append(el("span", "bq-l", L("القائد", "Commander")), cmdBtn(q, "commander1", L("القائد", "Commander") + " #" + (cur + 1)),
+               el("span", "bq-l", L("القائد المساند", "Supporter")), cmdBtn(q, "commander2", L("القائد المساند", "Supporter") + " #" + (cur + 1)),
+               el("span", "bq-l", L("نوع القوات", "Troop type")), multi(q, "types", TY));
+    const lim = el("label", "bq-row"); lim.append(chk(q, "limit_on"), el("span", null, L("تحديد عدد الجنود في الخانة", "Limit the number of units/queue")), numIn(q, "limit", 1000, 2000000, "96px"), el("span", "bq-u", L("جندي", "soldiers"))); grp.appendChild(lim);
+    grp.appendChild(el("p", "note", L("العدد يعمل فقط مع نوع قوات واحد مؤشَّر.", "The number works only with exactly one troop type ticked.")));
+    const soon = el("div", "bq-soon"); soon.append(el("b", null, L("قريباً (البوت لا يتبعها بعد):", "Coming soon (the bot does not follow these yet):")),
+      el("p", "note", L("اختيار معسكرات باولور لكل جيش ووقت الهجوم (UTC).", "Choosing the Baulur camps of each army and the attack time (UTC).")));
+    grp.appendChild(soon); body.appendChild(grp);
+  };
+  draw();
+  const r0 = el("div", "bq-row"); r0.append(el("span", null, L("بعد كل جولة على المعسكرات، انتظر", "After each round of the canyons, wait")), numIn(t, "round_wait_min", 0, 720), el("span", null, L("دقيقة", "minutes"))); w.appendChild(r0);
+  w.appendChild(el("p", "note", L("0 = بلا انتظار.", "0 = no wait.")));
+  const c1 = el("label", "bq-row"); c1.append(chk(t, "chain_next"), el("span", null, L("أرسل الجيش الذي هزم باولور إلى أقرب باولور ما زال قائماً", "Send an army that beat a Baulur on to the nearest Baulur still standing"))); w.appendChild(c1);
+  const soon2 = el("div", "bq-soon"); soon2.append(el("b", null, L("قريباً (البوت لا يتبعها بعد):", "Coming soon (the bot does not follow these yet):")));
+  const c2 = el("label", "bq-row"); c2.append(chk(t, "wait_on"), el("span", null, L("اجعل جيشاً ينتظر عند المعسكر", "Have an army waiting at the canyon")), numIn(t, "wait_min", 1, 120), el("span", null, L("دقيقة قبل عودة باولور", "minutes before Baulur returns"))); soon2.appendChild(c2);
   soon2.querySelectorAll("input").forEach(i => i.disabled = true); w.appendChild(soon2);
   return w;
 }
