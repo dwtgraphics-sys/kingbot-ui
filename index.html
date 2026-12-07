@@ -1090,6 +1090,7 @@ img.cmdav{background:transparent!important;box-shadow:none!important;border-radi
 .ast-q{grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}.ast-q button{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:6px 4px;font-size:11px;line-height:1.25}
 .ast-q button.wide,.ast-live{grid-column:1/-1;flex-direction:row;padding:8px}.ast-log{min-height:50px}.ast-h{padding:9px 12px}.ast-in{padding:8px}}
 /* ---------- v197: live queue monitor ---------- */
+.oc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.oc-card{border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;background:#ffffff07}.oc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.oc-h small,.oc-a small{opacity:.7;font-size:12px}.oc-n{font-size:13px;margin:4px 0 6px;opacity:.85}.oc-a{display:flex;flex-direction:column;border-top:1px solid #ffffff12;padding:5px 0}.mb-r{display:flex;flex-wrap:wrap;gap:6px}#sub-left.warn{color:#ffb4a0}
 .nr-chip{font-size:11px;opacity:.8;margin-inline-start:6px}
 .mr2-home{cursor:pointer;border:1px solid rgba(226,176,74,.5);background:#1d170c;color:#ffd46a;font-weight:700;border-radius:10px;padding:3px 10px}.mr2-home:disabled{opacity:.5}
 .qm-card{border:1px solid rgba(226,176,74,.4);background:linear-gradient(180deg,rgba(32,25,12,.92),rgba(12,10,6,.95))}
@@ -2010,7 +2011,7 @@ window.addEventListener("error", function(e) {
 <header id="top">
       <div class="brand">
         <img src="assets/i/cb2-main.webp" alt="شعار CrownBot">
-        <div><h1>CrownBot</h1><p>لوحة قيادة بوت Rise of Kingdoms · <span id="ver">الإصدار 189</span></p></div>
+        <div><h1>CrownBot</h1><p>لوحة قيادة بوت Rise of Kingdoms · <span id="ver">الإصدار 189</span> <span id="sub-left" class="chip" hidden></span></p></div>
       </div>
       <div class="row">
         <span class="pill s-warn" id="state"><i></i>موقوف مؤقتاً</span>
@@ -2162,6 +2163,15 @@ window.addEventListener("error", function(e) {
           <span class="hint" id="mr-at">آخر قراءة 2026-11-22 14:05</span>
         </div>
         <div class="mr-list" id="mr-list"></div><div class="msg" id="m-mr"></div>
+      </section>
+      <section class="panel" id="oc-pn" aria-labelledby="oc-h" hidden>   <!-- v711 Phase 2: other characters (FanBot "Other characters") -->
+        <div class="panel-head"><h2 id="oc-h">👥 الشخصيات الأخرى <span class="slug" id="oc-n" style="font-family:inherit"></span></h2><span class="chip">تقدير</span></div>
+        <div class="oc-grid" id="oc-list"></div>
+        <p class="note">ما تركته كل شخصية في الخارج عندما غادرها البوت، والوقت يُحسب من تلك القراءة. ما حدث للجيش بعدها (هجوم، استدعاء) يظهر عندما يعود البوت لتلك الشخصية.</p>
+      </section>
+      <section class="panel" id="mb-pn" aria-labelledby="mb-h" hidden>   <!-- v711 Phase 2: alliance members (read on request) -->
+        <div class="panel-head"><h2 id="mb-h">🛡️ أعضاء التحالف</h2><button class="btn" id="b-members" type="button"><span class="spin"></span>اقرأ الآن</button></div>
+        <div id="mb-box"></div><div class="msg" id="m-mb"></div>
       </section>
       <section class="panel" aria-labelledby="cond-h" hidden style="display:none">   <!-- merged into the gauge on the account card -->
         <div class="panel-head">
@@ -5588,6 +5598,40 @@ const CH_BNAME = { academy: ["البحث العلمي (الأكاديمية)", "
   archery_range: ["الرماة", "Archery Range"], stable: ["الفرسان", "Stable"], siege_workshop: ["الحصار", "Siege Workshop"],
   merchant: ["التاجر الغامض", "Mysterious Merchant"], sunset_canyon: ["وادي الغروب", "Sunset Canyon"], tavern: ["الحانة", "Tavern"], hospital: ["المستشفى", "Hospital"] };
 const CH_UNIT = { archer: ["الرماة", "archers"], cavalry: ["الفرسان", "cavalry"], siege: ["الحصار", "siege"], infantry: ["المشاة", "infantry"] };
+/* v711 Phase 2 (from FanBot): other characters' armies, subscription days left, alliance members card */
+function kbAgo(sec) { sec = Math.max(0, Math.round(sec)); const m = Math.round(sec / 60);
+  return m < 1 ? L("الآن", "just now") : m < 60 ? L("قبل " + m + " د", m + " min ago") : L("قبل " + Math.floor(m / 60) + " س " + (m % 60) + " د", Math.floor(m / 60) + " h " + (m % 60) + " min ago"); }
+function kbLeft(sec) { const m = Math.round(sec / 60); return m < 60 ? m + L(" د", " min") : Math.floor(m / 60) + L(" س ", " h ") + (m % 60) + L(" د", " min"); }
+function kbPhase2(c) {
+  const now = Date.now() / 1000, KIND = { food: "🌾", wood: "🪵", stone: "🪨", gold: "🪙", gems: "💎" };
+  const sl = $("sub-left"), sub = c.subscription;
+  if (sl) { sl.hidden = !sub; if (sub) { const d = Math.max(0, Math.floor((sub.end - now) / 86400));
+    sl.textContent = sub.frozen ? L("❄️ الاشتراك مجمّد", "❄️ Subscription frozen") : d > 0 ? L("⏳ ينتهي الاشتراك بعد " + d + " يوم", "⏳ Subscription ends in " + d + " days") : L("⚠️ انتهى الاشتراك", "⚠️ Subscription ended");
+    sl.classList.toggle("warn", d <= 3); } }
+  const pn = $("oc-pn"), box = $("oc-list"), oc = Array.isArray(c.other_chars) ? c.other_chars : [];
+  if (pn && box) { pn.hidden = !oc.length; $("oc-n").textContent = oc.length ? "(" + oc.length + ")" : "";
+    box.innerHTML = oc.map(ch => '<div class="oc-card"><div class="oc-h"><b>' + esc(ch.name) + '</b><small>' + L("شوهدت ", "seen ") + esc(kbAgo(now - (+ch.seen || now))) + '</small></div>' +
+      '<div class="oc-n">' + (+ch.out || 0) + (ch.max ? " / " + esc(ch.max) : "") + L(" جيوش خارج المدينة", " armies out") + '</div>' +
+      (ch.list || []).map(a => { const left = a.end ? a.end - now : null;
+        const t = left == null ? "" : left > 60 ? L("متبقي ", "") + kbLeft(left) + L("", " left") : a.status === "gather" ? L("يُفترض أن الجمع انتهى", "Gathering should be over") : L("يُفترض أنه وصل", "Should have arrived");
+        return '<div class="oc-a"><span>' + esc((a.commanders || []).join(L(" و ", " & ")) || "—") + '</span><small>' + (KIND[a.kind] || "") + " " + esc(MR_ST[a.status] || a.status || "") + (t ? " · " + esc(t) : "") + '</small></div>'; }).join("") +
+      '</div>').join(""); }
+  const mp = $("mb-pn"), mb = $("mb-box"), m = c.members;
+  const leader = (typeof settings === "object" && settings && (settings.tasks || []).some(t => t.routine === "leader_members"));
+  if (mp && mb) { mp.hidden = !m && !leader;
+    mb.innerHTML = m ? '<p class="note">' + L("قُرئ ", "Read ") + esc(m.at || "") + (m.char ? " · " + esc(m.char) : "") + '</p>' +
+      '<div class="mb-r">' + (m.total ? '<span class="chip">' + L("الأعضاء ", "Members ") + esc(m.total) + '</span>' : "") +
+      Object.entries(m.ranks || {}).sort().reverse().map(([k, v]) => '<span class="chip">' + esc(k) + " " + esc(v) + '</span>').join("") + '</div>' +
+      (m.applications ? '<p class="note">' + L("طلبات الانضمام: ", "Applications: ") + esc(String(m.applications).slice(0, 160)) + '</p>' : "")
+      : '<p class="note">' + L("لم تُقرأ قائمة الأعضاء بعد — اضغط «اقرأ الآن».", "The member list has not been read yet — press “Read now”.") + '</p>'; }
+}
+document.addEventListener("DOMContentLoaded", () => { try {
+  const b = $("b-members"); if (!b) return;
+  b.addEventListener("click", async () => { const id = stamp();
+    if (await sendSettings({ action_request: { id, do: "read_members" } }, "m-mb", b)) {
+      setMsg("m-mb", "📤 " + L("أُرسل طلب قراءة الأعضاء…", "Asked the bot to read the members…"), "ok");
+      watchAction(id, "m-mb", "✅ " + L("قُرئت قائمة الأعضاء الآن.", "The member list was read.")); } });
+} catch (_) {} });
 /* v710 Phase 1: "next in N min" beside every activity that is on (city.next_runs = routine -> epoch, from the bot) */
 function kbNextRuns(c) {
   const nr = (c && c.next_runs) || {}, now = Date.now() / 1000;
@@ -6732,6 +6776,7 @@ function applyStatus(s, cached) {
     try { renderWeekOrder(s.city || {}); } catch (_) {}
     try { chLockAll(s.city || {}); } catch (_) {}
     try { kbNextRuns(s.city || {}); } catch (_) {}
+    try { kbPhase2(s.city || {}); } catch (_) {}
     try { checkCharChange(s); checkWatched(s); astTick(s); } catch (_) {}
     try { if (window.glCheck) glCheck(s); } catch (_) {}   // v262 LOGIN-01
     try { if (window.liveUpdate) liveUpdate(s); } catch (_) {}
