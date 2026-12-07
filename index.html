@@ -3681,9 +3681,9 @@ function renderChars(c) {
 document.getElementById("b-chars").addEventListener("click", async () => {
   const id = stamp();
   const ok = await sendSettings({ action_request: { id, do: "read_characters" } }, "m-chars", document.getElementById("b-chars"));
-  if (ok) { setMsg("m-chars", "طلبت قراءة الشخصيات… تظهر هنا تلقائياً عند وصولها.", "ok"); watchAction(id, "m-chars", "✅ تمت قراءة الشخصيات."); }
+  if (ok) { setMsg("m-chars", "📤 أُرسل طلب قراءة الشخصيات… تظهر هنا تلقائياً عند وصولها.", "ok"); watchAction(id, "m-chars", "✅ تمت قراءة الشخصيات الآن."); }
 });
-PAGE_INFO.chars = { name: "تبديل الشخصيات", text: "«قراءة الشخصيات» يجعل البوت يفتح ملفك الشخصي ← الإعدادات ← الحساب/الشخصيات، ويقرأ كل شخصياتك (الاسم، رقم واسم المملكة، القوة، الصورة) ويرسلها هنا. بعدها اضغط «العمل بهذه الشخصية» على الشخصية التي تريد أن يعمل بها البوت، فيبدّل إليها في اللعبة (تُعاد تحميل اللعبة) ويكمل أنشطته عليها. الشخصية الحالية عليها علامة ✅." };
+PAGE_INFO.chars = { name: "تبديل الشخصيات", text: "لا يقرأ البوت الشخصيات تلقائياً (إلا أول مرة إذا لم توجد قائمة، وللتأكد بعد كل تبديل). «قراءة الشخصيات» يجعل البوت يفتح ملفك الشخصي ← الإعدادات ← الحساب/الشخصيات، ويقرأ كل شخصياتك (الاسم، رقم واسم المملكة، القوة، الصورة) ويرسلها هنا. بعدها اضغط «العمل بهذه الشخصية» على الشخصية التي تريد أن يعمل بها البوت، فيبدّل إليها في اللعبة (تُعاد تحميل اللعبة) ويكمل أنشطته عليها. الشخصية الحالية عليها علامة ✅." };
 
 // v522: per-character tables show only the characters of the account that is signed in now (never an old
 // customer's name, never the nameless "default" once the characters are known)
@@ -6567,9 +6567,23 @@ function fastPoll(sec) {
     if (!document.hidden) refreshStatus();
   }, 8000);
 }
-function watchAction(id, msgId, doneText) { watchIds[id] = { msgId, doneText }; fastPoll(240); }
+function watchAction(id, msgId, doneText) { watchIds[id] = { msgId, doneText, at: Date.now(), st: "" }; fastPoll(240); }
 function checkWatched(s) {
   const done = ((s || {}).city || {}).action_done;
+  /* v707: show each step of a dashboard request like FanBot's helper: sent → the bot took it → reading → done / failed / no answer */
+  const cmds = (((s || {}).health || {}).commands) || [];
+  Object.keys(watchIds).forEach(id => {
+    const w = watchIds[id]; if (!w.msgId) return;
+    const c = cmds.find(x => x && x.kind === "action" && String(x.id) === String(id));
+    const st = c ? c.status : "";
+    if (st === "failed") { delete watchIds[id]; setMsg(w.msgId, "⚠️ لم ينجح الطلب" + (c.detail ? ": " + c.detail : "") + " — حاول مرة أخرى.", "err"); return; }
+    if (st && st !== w.st) {
+      w.st = st;
+      const t = { queued: "📥 وصل الطلب للبوت — ينفّذه بعد انتهاء المهمة الجارية.", received: "📥 البوت استلم الطلب…", running: "⏳ البوت يقرأ الآن من اللعبة…" }[st];
+      if (t) setMsg(w.msgId, t, "ok");
+    }
+    if (!st && Date.now() - w.at > 4 * 60e3 && !w.late) { w.late = true; setMsg(w.msgId, "⌛ البوت لم يستلم الطلب بعد — قد يكون متوقفاً أو غير متصل. الطلب يبقى محفوظاً 30 دقيقة.", "err"); }
+  });
   if (done && watchIds[done]) { const w = watchIds[done]; delete watchIds[done]; if (w.msgId) setMsg(w.msgId, w.doneText || "تم.", "ok"); }
   if (!Object.keys(watchIds).length && !charPending) fastUntil = Math.min(fastUntil, Date.now() + 8000);
 }
