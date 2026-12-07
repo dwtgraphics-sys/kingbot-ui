@@ -4679,13 +4679,13 @@ function openCmdPicker(title, current, done) {
         it.addEventListener("click", () => { done(cmdName(n)); close(); }); grid.appendChild(it); });
     };
     if (mine.length) sec("قادتك (من اللعبة)", mine, true);
-    sec(mine.length ? L("باقي القادة (غير موجودين عندك)", "Other commanders (you don't have them)") : kbLang() !== "ar" ? "All commanders — the bot reads your commanders once per character and keeps them 30 days, or press “📥 Read my commanders from the game”" : "كل القادة — يقرأ البوت قادتك مرة واحدة لكل شخصية ويحفظها 30 يوماً، أو اضغط «📥 قراءة قادتي من اللعبة» الآن", rest, false);
+    sec(mine.length ? L("باقي القادة (غير موجودين عندك)", "Other commanders (you don't have them)") : kbLang() !== "ar" ? "All commanders — the bot reads your commanders once per character and keeps them for your subscription, or press “📥 Read my commanders from the game”" : "كل القادة — يقرأ البوت قادتك مرة واحدة لكل شخصية ويحفظها طوال اشتراكك، أو اضغط «📥 قراءة قادتي من اللعبة» الآن", rest, false);
   };
   function paintRd(n) {
     const pill = box.querySelector("[data-x='help']"); if (!pill) return;
     const st = (lastStatus || {}).city || {}, at = st.commanders_at || st.commanders_read_at;
     pill.className = "cpk-rd " + (n ? "ok" : "no");
-    pill.textContent = n ? "✓ قُرئ " + n + " قائداً من لعبتك" + (at ? " · " + new Date(at).toLocaleDateString("ar") + " · تُحفظ 30 يوماً" : "") + " — ما المقصود؟"
+    pill.textContent = n ? "✓ قُرئ " + n + " قائداً من لعبتك" + (at ? " · " + new Date(at).toLocaleDateString("ar") + " · محفوظة طوال اشتراكك" : "") + " — ما المقصود؟"
                          : "لم تُقرأ قادتك من اللعبة بعد — اضغط «📥 قراءة قادتي من اللعبة»";
   }
   draw(); q.addEventListener("input", draw); setTimeout(() => q.focus(), 50);
@@ -4693,7 +4693,7 @@ function openCmdPicker(title, current, done) {
     if (e.target === box) return close();
     const x = e.target.closest("[data-x]"); if (!x) return;
     if (x.dataset.x === "close") close();
-    if (x.dataset.x === "help") { const m = box.querySelector("[data-x-msg]"); m.className = "msg ok"; m.textContent = "❗ قراءة القادة: البوت يفتح نافذة الجيش في اللعبة ويقرأ كل قادتك ومستوى كل قائد، ثم يحفظهم لهذه الشخصية 30 يوماً. يقرأ تلقائياً فقط أول مرة للشخصية أو بعد مرور 30 يوماً، أو فوراً بزر «📥 قراءة قادتي من اللعبة» (دقيقة إلى دقيقتين). الصور تأتي من مجلد commanders في GitHub، والرقم فوق الصورة هو مستوى القائد."; return; }
+    if (x.dataset.x === "help") { const m = box.querySelector("[data-x-msg]"); m.className = "msg ok"; m.textContent = "❗ قراءة القادة: البوت يفتح نافذة الجيش في اللعبة ويقرأ كل قادتك ومستوى كل قائد، ثم يحفظهم لهذه الشخصية طوال اشتراكك. يقرأ تلقائياً فقط أول مرة للشخصية أو عند تجديد الاشتراك، أو فوراً بزر «📥 قراءة قادتي من اللعبة» (دقيقة إلى دقيقتين). الصور تأتي من مجلد commanders في GitHub، والرقم فوق الصورة هو مستوى القائد."; return; }
     if (x.dataset.x === "none") { done(""); close(); }
     if (x.dataset.x === "read") {
       const id = stamp();
