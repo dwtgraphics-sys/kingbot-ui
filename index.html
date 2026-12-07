@@ -1090,6 +1090,8 @@ img.cmdav{background:transparent!important;box-shadow:none!important;border-radi
 .ast-q{grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}.ast-q button{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:6px 4px;font-size:11px;line-height:1.25}
 .ast-q button.wide,.ast-live{grid-column:1/-1;flex-direction:row;padding:8px}.ast-log{min-height:50px}.ast-h{padding:9px 12px}.ast-in{padding:8px}}
 /* ---------- v197: live queue monitor ---------- */
+.nr-chip{font-size:11px;opacity:.8;margin-inline-start:6px}
+.mr2-home{cursor:pointer;border:1px solid rgba(226,176,74,.5);background:#1d170c;color:#ffd46a;font-weight:700;border-radius:10px;padding:3px 10px}.mr2-home:disabled{opacity:.5}
 .qm-card{border:1px solid rgba(226,176,74,.4);background:linear-gradient(180deg,rgba(32,25,12,.92),rgba(12,10,6,.95))}
 .qm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .qm-head h2{margin:0;font-size:18px;color:#ffd46a}.qm-head .sp,.qm-foot .sp{flex:1}
@@ -2159,7 +2161,7 @@ window.addEventListener("error", function(e) {
           <h2 id="mr-h">الجيوش المرسلة <span class="slug" id="mr-n" style="font-family:inherit">—</span> <button type="button" class="info-btn" data-info="mrcards" aria-label="شرح">❗</button></h2>
           <span class="hint" id="mr-at">آخر قراءة 2026-11-22 14:05</span>
         </div>
-        <div class="mr-list" id="mr-list"></div>
+        <div class="mr-list" id="mr-list"></div><div class="msg" id="m-mr"></div>
       </section>
       <section class="panel" aria-labelledby="cond-h" hidden style="display:none">   <!-- merged into the gauge on the account card -->
         <div class="panel-head">
@@ -5586,6 +5588,19 @@ const CH_BNAME = { academy: ["البحث العلمي (الأكاديمية)", "
   archery_range: ["الرماة", "Archery Range"], stable: ["الفرسان", "Stable"], siege_workshop: ["الحصار", "Siege Workshop"],
   merchant: ["التاجر الغامض", "Mysterious Merchant"], sunset_canyon: ["وادي الغروب", "Sunset Canyon"], tavern: ["الحانة", "Tavern"], hospital: ["المستشفى", "Hospital"] };
 const CH_UNIT = { archer: ["الرماة", "archers"], cavalry: ["الفرسان", "cavalry"], siege: ["الحصار", "siege"], infantry: ["المشاة", "infantry"] };
+/* v710 Phase 1: "next in N min" beside every activity that is on (city.next_runs = routine -> epoch, from the bot) */
+function kbNextRuns(c) {
+  const nr = (c && c.next_runs) || {}, now = Date.now() / 1000;
+  document.querySelectorAll(".nr-chip").forEach(x => x.remove());
+  Object.entries(nr).forEach(([r, at]) => {
+    const inp = document.getElementById("en-" + r); const row = inp && inp.closest(".task"); const nm = row && row.querySelector(".name");
+    if (!nm || !inp.checked) return;
+    const m = Math.round((+at - now) / 60);
+    const t = m <= 0 ? L("⏱ في الدور الآن", "⏱ due now") : m < 60 ? L("⏱ بعد " + m + " د", "⏱ in " + m + " min")
+      : L("⏱ بعد " + Math.floor(m / 60) + " س " + (m % 60) + " د", "⏱ in " + Math.floor(m / 60) + " h " + (m % 60) + " min");
+    nm.insertAdjacentHTML("beforeend", ' <span class="chip nr-chip" title="' + L("موعد تشغيل هذا النشاط القادم (يختاره البوت داخل النطاق)", "When this activity runs next (the bot picks it inside the range)") + '">' + t + "</span>");
+  });
+}
 function chLockAll(c) {
   const k = c && c.ch_locks, en = kbLang() !== "ar", pk = a => a ? (en ? a[1] : a[0]) : "";
   document.querySelectorAll(".ch-chip").forEach(x => x.remove());
@@ -6379,7 +6394,7 @@ function logFriendly(raw) {
   (raw || []).forEach(l => { const m0 = /^\[\d{4}-\d\d-\d\d (\d\d:\d\d)(?::\d\d)?\] ?(.*)$/.exec(l); if (!m0) return;
     for (const [re, f] of RULES) { const m = re.exec(m0[2]); if (m) { const t = f(m), last = out[out.length - 1];
       if (last && last.t === t) { last.n++; last.at = m0[1]; } else out.push({ at: m0[1], t, n: 1 }); break; } } });
-  return out.slice(-40).map(x => x.at + "  " + x.t + (x.n > 1 ? "  ×" + x.n : ""));
+  return out.slice(-100).map(x => x.at + "  " + x.t + (x.n > 1 ? "  ×" + x.n : ""));
 }
 function renderLog() {
   const boss = !!(window.kbIsOwner && window.kbIsOwner());
@@ -6688,6 +6703,16 @@ function kbPrivUi(s, cached) {
   if (gid && gid !== old) { try { localStorage.setItem(gk, gid); } catch (_) {} if (old || kbHeldSeen) { kbPrivWipe(); kbHeldSeen = false; setTimeout(() => location.reload(), 2600); return; } }
   if (kbHeldSeen && gid) { kbHeldSeen = false; kbPrivWipe(); setTimeout(() => location.reload(), 2600); }
 }
+/* v710 Phase 1 (FanBot "Now: 7+ activities running"): the activity in plain words + how many activities are on */
+function kbNowLine(s) {
+  s = s || {};
+  let on = 0; try { on = ((typeof settings === "object" && settings && settings.tasks) || []).filter(t => t && t.enabled).length; } catch (_) {}
+  const cnt = on ? " · " + on + " " + L("نشاطاً مفعّلاً", "activities on") : "";
+  if (s.state !== "working") return (s.state === "waiting" ? L("⏸ ينتظر الجولة القادمة", "⏸ Waiting for the next round") : "—") + cnt;
+  const raw = String(s.active_routine || s.task || ""), r = raw.split(/[\s:]/)[0];
+  const m = (typeof ALL !== "undefined" && ALL.find(a => a.routine === r)) || null;
+  return "⚙️ " + (m && m.name ? m.name : (raw || "—")) + cnt;
+}
 function applyStatus(s, cached) {
   try { kbPrivUi(s, cached); } catch (_) {}
   try { kbProfWarn(s); } catch (_) {}
@@ -6696,7 +6721,7 @@ function applyStatus(s, cached) {
     const [label, cls] = age > 7 && s.state !== "stopped" ? ["لا يرد منذ " + Math.round(age) + " دقيقة", "s-bad"] : (STATES[s.state] || ["غير معروف", "s-idle"]);
     setPill($("state"), cls, label);
     $("ver").textContent = s.version ? "الإصدار " + s.version : "—";
-    $("f-task").textContent = s.state === "working" ? (s.task || "—") : "—";
+    $("f-task").textContent = kbNowLine(s);
     $("f-last").textContent = fmtTime(s.last_round);
     $("f-next").textContent = s.state === "waiting" ? fmtTime(s.next_round) : "—";
     renderRes(s.resources, s.city);
@@ -6706,6 +6731,7 @@ function applyStatus(s, cached) {
     try { renderSubStates(s.city || {}); } catch (_) {}
     try { renderWeekOrder(s.city || {}); } catch (_) {}
     try { chLockAll(s.city || {}); } catch (_) {}
+    try { kbNextRuns(s.city || {}); } catch (_) {}
     try { checkCharChange(s); checkWatched(s); astTick(s); } catch (_) {}
     try { if (window.glCheck) glCheck(s); } catch (_) {}   // v262 LOGIN-01
     try { if (window.liveUpdate) liveUpdate(s); } catch (_) {}
@@ -6913,7 +6939,8 @@ function renderMarches(c) {
     const end = a.timer_seconds != null && base ? base + a.timer_seconds * 1000 : 0;
     return '<div class="mr2">' +
       '<div class="mr2-h"><b>الجيش ' + esc(a.index || a.slot || i + 1) + '</b><span class="mr-chip ' + esc(a.status) + '">' + (MR_ST[a.status] || esc(a.status || "—")) + '</span>' +
-        (a.can_recall ? '<span class="mr2-rc" title="زر الاستدعاء ظاهر في اللعبة">↩️ قابل للاستدعاء</span>' : '') + '</div>' +
+        (a.can_recall && cmds.length ? '<button type="button" class="mr2-rc mr2-home" data-i="' + i + '" data-c="' + esc(cmds[0]) + '" title="يرجع هذا الجيش وحده إلى المدينة">🏠 ' + L("استدعاء", "Call home") + '</button>'
+          : a.can_recall ? '<span class="mr2-rc" title="زر الاستدعاء ظاهر في اللعبة">↩️ قابل للاستدعاء</span>' : '') + '</div>' +
       '<div class="mr2-b">' + /* v401: no cropped screenshot - the commander's own picture (by name) is drawn in .mr-cmd below */ '' +
         '<div class="mr2-i">' +
           (cmds.length ? '<div class="mr-cmd" data-cmd="' + esc(cmds.join("|")) + '"' + (a.commanders_from === "preset" ? ' title="حسب «قادة كل مهمة»"' : '') + '></div>' : '') +
@@ -6928,6 +6955,17 @@ function renderMarches(c) {
           (a.health != null ? '<div class="mr-sub">❤️ الصحة ' + (+a.health) + '%</div><div class="mr-bar mr-hp"><i style="width:' + Math.max(0, Math.min(100, +a.health)) + '%"></i></div>' : '') +
         '</div></div></div>';
   }).join("");
+  box.querySelectorAll(".mr2-home").forEach(b => b.addEventListener("click", async () => {   // v710 Phase 1: Call home
+    const c = b.dataset.c, n = +b.dataset.i + 1;
+    if (!confirm(L("استدعاء الجيش " + n + " (" + c + ") إلى المدينة الآن؟ يتوقف ما يفعله (الجمع ينتهي بما جمعه حتى الآن).",
+                   "Call army " + n + " (" + c + ") home now? It stops what it is doing (gathering keeps what it has so far)."))) return;
+    const id = stamp(); b.disabled = true;
+    if (await sendSettings({ action_request: { id, do: "recall_march", index: +b.dataset.i, commander: c } }, "m-mr", b)) {
+      setMsg("m-mr", "📤 " + L("أُرسل طلب استدعاء الجيش ", "Asked to call army ") + n + "…", "ok");
+      watchAction(id, "m-mr", "✅ " + L("رجع الجيش " + n + " إلى المدينة — تتحدث البطاقة بعد القراءة.", "Army " + n + " is going home."));
+    }
+    b.disabled = false;
+  }));
   box.querySelectorAll(".mr-cmd[data-cmd]").forEach(el => { el.dataset.cmd.split("|").forEach((n, i) => { const w = document.createElement("span"); w.className = "mr-c";
     try { w.appendChild(cmdFace(n)); } catch (_) {} const t = document.createElement("small"); t.textContent = (i ? "ثانوي: " : "أساسي: ") + n; w.appendChild(t); el.appendChild(w); }); });
   mrTick();
@@ -9205,7 +9243,7 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
 
   /* ---------------- GUIDE-19: event log - categories, grouping, red errors, last N, clear view ---------------- */
   let logN = 100, logCut = ""; try { logN = +localStorage.getItem("kb_log_n") || 100; logCut = localStorage.getItem("kb_log_cut") || ""; } catch (_) {}
-  const LOG_CAT = { "": null, gather: /gather|جمع|gem mine|mine/i, barb: /barbarian|rally|fort|برابر|حشد|حصن/i, reward: /reward|claim|chest|vip|mail|مكافأ|صندوق|quest|objective/i, alliance: /alliance|help|gift|donat|تحالف/i, "!": /(^|\]\s*)!|error|failed|خطأ/i, update: /update|version|تحديث/i };
+  const LOG_CAT = { "": null, gather: /gather|جمع|gem mine|mine/i, barb: /barbarian|rally|fort|برابر|حشد|حصن/i, reward: /reward|claim|chest|vip|mail|مكافأ|صندوق|صناديق|بريد|البريد|يومية|متجر|quest|objective/i, alliance: /alliance|help|gift|donat|تحالف/i, "!": /(^|\]\s*)!|error|failed|خطأ/i, update: /update|version|تحديث/i };
   function logInit() {
     const f = $id("logf"); if (!f || f.dataset.v18) return; f.dataset.v18 = "1";
     const add = (k, t, before) => { if (f.querySelector('[data-l="' + k + '"]')) return; const b = document.createElement("button"); b.type = "button"; b.dataset.l = k; b.textContent = t;
@@ -9224,9 +9262,15 @@ pre.log .lx{display:inline-block;margin-inline-start:6px;padding:0 6px;border-ra
     renderLog = function () {
       const pre = $id("log"); if (!pre) return; let src = (typeof logLines !== "undefined" ? logLines : []);
       if (!(window.kbIsOwner && window.kbIsOwner())) {       // CUST-01: a customer reads the short summary, never the raw lines
-        const fr = logFriendly(src), lf = document.getElementById("logf"); if (lf) lf.style.display = "none";
-        document.querySelectorAll("#log-n, #log-clear, #log-all, label[for='log-n']").forEach(e => { e.style.display = "none"; });
-        pre.textContent = fr.length ? fr.join("\n") : (src.length ? L("لا أحداث جديدة الآن.", "Nothing new right now.") : L("لم يصل سجل بعد.", "No log has arrived yet."));
+        // v710 Phase 1 (FanBot event log): the customer filters the summary too (all / gathering / barbarians & rallies /
+        // rewards / alliance) and picks the last 20 / 50 / 100 lines; errors and updates stay the owner's
+        let fr = logFriendly(src); const lf = document.getElementById("logf");
+        if (lf) { lf.style.display = ""; lf.querySelectorAll('[data-l="!"], [data-l="update"]').forEach(b => { b.style.display = "none"; }); }
+        document.querySelectorAll("#log-clear, #log-all").forEach(e => { e.style.display = "none"; });
+        const rc = (logFilter === "!" || logFilter === "update") ? null : (LOG_CAT[logFilter] || null);
+        if (rc) fr = fr.filter(l => rc.test(l));
+        fr = fr.slice(-logN);
+        pre.textContent = fr.length ? fr.join("\n") : (src.length ? (rc ? L("لا توجد أحداث بهذا التصنيف.", "No events of this kind.") : L("لا أحداث جديدة الآن.", "Nothing new right now.")) : L("لم يصل سجل بعد.", "No log has arrived yet."));
         return;
       }
       if (logCut) { const i = src.lastIndexOf(logCut); if (i >= 0) src = src.slice(i + 1); }
