@@ -5606,7 +5606,7 @@ function kbPhase2(c) {
   const now = Date.now() / 1000, KIND = { food: "🌾", wood: "🪵", stone: "🪨", gold: "🪙", gems: "💎" };
   const sl = $("sub-left"), sub = c.subscription;
   if (sl) { sl.hidden = !sub; if (sub) { const d = Math.max(0, Math.floor((sub.end - now) / 86400));
-    sl.textContent = sub.frozen ? L("❄️ الاشتراك مجمّد", "❄️ Subscription frozen") : d > 0 ? L("⏳ ينتهي الاشتراك بعد " + d + " يوم", "⏳ Subscription ends in " + d + " days") : L("⚠️ انتهى الاشتراك", "⚠️ Subscription ended");
+    sl.textContent = sub.frozen ? L("❄️ الاشتراك مجمّد", "❄️ Subscription frozen") : d > 0 ? L("⏳ ينتهي الاشتراك بعد " + d + (d >= 3 && d <= 10 ? " أيام" : " يوم"), "⏳ Subscription ends in " + d + " days") : L("⚠️ انتهى الاشتراك", "⚠️ Subscription ended");
     sl.classList.toggle("warn", d <= 3); } }
   const pn = $("oc-pn"), box = $("oc-list"), oc = Array.isArray(c.other_chars) ? c.other_chars : [];
   if (pn && box) { pn.hidden = !oc.length; $("oc-n").textContent = oc.length ? "(" + oc.length + ")" : "";
