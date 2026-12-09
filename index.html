@@ -5921,7 +5921,8 @@ window.kbPassDialog = kbPassDialog;
       glGuide(codeStep) +
       '<p class="mut">' + (codeStep ? "١ ✔ البريد · <b>٢ الكود</b>" : "<b>١ البريد</b> · ٢ الكود") + '</p>' +
       (codeStep
-        ? '<p class="mut">وصل كود من 6 أرقام إلى بريدك (صالح نحو 60 ثانية). اكتبه هنا:</p>' +
+        ? ((g.code_t && Date.now() / 1000 - g.code_t > 300) ? '<p class="msg err">⌛ طُلب هذا الكود قبل ' + Math.floor((Date.now() / 1000 - g.code_t) / 60) + ' دقيقة وغالباً انتهت صلاحيته — اضغط «إعادة إرسال الكود» واكتب الكود الجديد فور وصوله.</p>' : '') +
+          '<p class="mut">وصل كود من 6 أرقام إلى بريدك (صالح نحو 60 ثانية). اكتبه هنا:</p>' +
           '<input type="text" id="glg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="الكود" dir="ltr">'
         : '<input type="text" id="glg-email" inputmode="email" autocomplete="email" placeholder="بريد حساب اللعبة" dir="ltr">' +
           '<label class="mut"><input type="checkbox" id="glg-agree"> أوافق على اتفاقية المستخدم وسياسة الخصوصية للعبة (يضع البوت العلامة في نافذة الدخول — اللعبة لا ترسل الكود بدونها)</label>') +
