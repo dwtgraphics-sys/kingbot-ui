@@ -5927,7 +5927,7 @@ window.kbPassDialog = kbPassDialog;
           '<label class="mut"><input type="checkbox" id="glg-agree"> أوافق على اتفاقية المستخدم وسياسة الخصوصية للعبة (يضع البوت العلامة في نافذة الدخول — اللعبة لا ترسل الكود بدونها)</label>') +
       '<div class="msg" id="m-glg">' + esc(glTr(g.detail || "")) + '</div>' +
       '<div class="row">' +
-      (codeStep ? '<button type="button" class="btn glg-green" id="glg-send-code"' + (busy ? " disabled" : "") + '>تسجيل الدخول</button><button type="button" class="btn ghost" id="glg-back">إعادة إرسال الكود / بريد آخر</button>'
+      (codeStep ? '<button type="button" class="btn glg-green" id="glg-send-code"' + (busy ? " disabled" : "") + '>تسجيل الدخول</button><button type="button" class="btn ghost" id="glg-back" data-at="' + esc(g.at || "") + '">إعادة إرسال الكود / بريد آخر</button>'
                 : '<button type="button" class="btn glg-green' + (busyKind === "email" || busy ? " glg-busy" : "") + '" id="glg-send-email"' + (busy || busyKind === "email" ? " disabled" : "") + '>' + (busyKind === "email" || busy ? '<i class="glg-spin"></i>' + L("جارٍ إرسال الكود…", "Sending the code…") : L("إرسال الكود إلى بريدي", "Send the code to my e-mail")) + '</button>') +
       '<button type="button" class="btn ghost" id="glg-redo" title="يقرأ حالة البوت من جديد ويرجعك لخطوة البريد">🔄 تحديث وإعادة العملية</button>' +
       '<button type="button" class="btn ghost" id="glg-x">إغلاق</button></div></div>';
@@ -5938,6 +5938,16 @@ window.kbPassDialog = kbPassDialog;
     box.querySelector("#glg-x").onclick = () => { busyKind = ""; glWait(false); closedStage = shownStage; closedAt = Date.now(); box.remove(); chip(true); };
     box.querySelector("#glg-redo").onclick = () => { sentAt = 0; busyKind = ""; glWait(false); render({ stage: "need_email" }); const ee = document.querySelector("#glg-email"); if (ee) ee.value = ""; setMsg("m-glg", "ابدأ من جديد: اكتب البريد واضغط «إرسال الكود إلى بريدي».", ""); try { fastPoll(120); } catch (_) {} };
     const back = box.querySelector("#glg-back"); if (back) back.onclick = () => render({ stage: "need_email" });
+    /* v715 (vps-04, 9 Dec): the game hides "Get Code" for ~60 s after it sent a code - asking again then failed with
+       "Get Code not found". The resend button waits out the game's countdown, shown on the button. */
+    if (back && st === "code_sent") {
+      const t0 = Date.parse(back.dataset.at || "") || 0;
+      const tick = () => { if (!document.body.contains(back)) return;
+        const left = t0 ? 60 - Math.floor((Date.now() - t0) / 1000) : 0;
+        if (left > 0) { back.disabled = true; back.textContent = "إعادة الإرسال بعد " + left + " ثانية"; setTimeout(tick, 1000); }
+        else { back.disabled = false; back.textContent = "إعادة إرسال الكود / بريد آخر"; } };
+      tick();
+    }
     const se = box.querySelector("#glg-send-email");
     if (se) se.onclick = async () => {
       const v = (e.value || "").trim();
