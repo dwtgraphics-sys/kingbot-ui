@@ -186,7 +186,7 @@ svg { display: block; }
 .uxq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media (max-width:560px){.uxq-grid{grid-template-columns:1fr 1fr}}
 .uxq .uxq-h{display:flex;align-items:center;gap:6px;font-size:13px}.uxq-i{font-size:18px}.uxq-t{font-size:14px;font-weight:800;margin:4px 0;text-align:start}.uxq-t[data-end]{font-family:var(--mono,monospace);font-size:15px;direction:ltr}
 .uxq small{display:block;font-size:11px;opacity:.7;margin-top:3px}.uxq.idle{opacity:.55}.uxq.done .uxq-t{color:#6be39a}
-.uxq.infantry .qbar i{background:#5aa9ff}.uxq.cavalry .qbar i{background:#e0a93b}.uxq.archer .qbar i{background:#6be39a}.uxq.siege .qbar i{background:#c9a0f0}.uxq.mat .qbar i{background:#e0c46c}.uxq.heal .qbar i{background:#f08a8a}
+.tq-ic{width:34px;height:34px;object-fit:contain;flex:0 0 34px;margin-inline:4px 6px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}.uxq.infantry .qbar i{background:#5aa9ff}.uxq.cavalry .qbar i{background:#e0a93b}.uxq.archer .qbar i{background:#6be39a}.uxq.siege .qbar i{background:#c9a0f0}.uxq.mat .qbar i{background:#e0c46c}.uxq.heal .qbar i{background:#f08a8a}
 .qcard.mat .qk { color: #e0c46c; } .qcard.heal .qk { color: #f08a8a; } .qcard.res .qk { color: #8ab4f0; } .qcard.build .qk { color: #c9a0f0; }
 .qcard .qt { font-weight: 800; margin: 3px 0; }
 .qcard .ql { font-family: var(--mono); color: #7fd3a6; direction: ltr; text-align: right; }
@@ -5172,7 +5172,8 @@ function trainBox(t) {
   mrow.append(el("span", "tq-ml", L("الوضع", "Mode")), sel); w.appendChild(mrow);
   const tiers = [];
   U.forEach(([k, ar, en]) => {
-    const r = el("label", "bq-row"); r.append(chk(k + "_on", () => paint()), el("span", null, L("تدريب " + ar, "Train " + en)), numIn(k + "_units", 1, 500000, "92px"), el("span", "bq-u", L("وحدة", "units"))); w.appendChild(r);
+    const ic = el("img", "tq-ic"); ic.src = "assets/i/unit-" + k + ".webp"; ic.alt = ""; ic.width = 34; ic.height = 34; ic.loading = "lazy";
+    const r = el("label", "bq-row"); r.append(chk(k + "_on", () => paint()), ic, el("span", null, L("تدريب " + ar, "Train " + en)), numIn(k + "_units", 1, 500000, "92px"), el("span", "bq-u", L("وحدة", "units"))); w.appendChild(r);
     const sub = el("div", "bq-sub"); const u = el("label", "bq-row"); u.append(chk(k + "_upgrade"), el("span", null, L(ar + ": الأولوية لترقية الوحدات الأدنى مستوى", en + ": prioritize upgrading low tier units"))); sub.appendChild(u); w.appendChild(sub);
     const tr = el("div", "bq-row tq-tier"); tr.append(el("span", null, L("مستوى " + ar, en + " tier")), numIn(k + "_tier", 1, 5, "72px")); w.appendChild(tr);
     tiers.push([k, r, sub, tr]);
