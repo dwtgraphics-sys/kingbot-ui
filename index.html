@@ -11399,8 +11399,10 @@ section[aria-labelledby="shot-h"]{display:none!important}</style>
   window.addEventListener("kb-lang", () => { fabLabel(); if (built) paint(); });
 
   // ---- the knight: occasional moves and speech bubbles ----
-  const MKV = "https://d8j0ntlcm91z4.cloudfront.net/user_3Lsz22EJ6I3MKy4i3JgVt5RmX1D/";   // Higgsfield (Seedance 2.5) loops of the knight, 4 s, 480p, start = end frame
-  const CLIPS = {"crown": MKV + "hf_20261205_110223_e484b303-f38a-41aa-94b5-6caa15783344.mp4", "bubble": MKV + "hf_20261205_110224_bf92b383-d7f3-43a3-b226-328ed6a6bc3b.mp4", "sword": MKV + "hf_20261205_110223_d4093714-1fc3-4063-9f03-6e1ba0b074c5.mp4", "sleep": MKV + "hf_20261205_110223_c5c5374e-ed7f-481e-83b3-1b2021b7f2da.mp4", "look": MKV + "hf_20261205_110223_5867a34b-e46b-4b95-b4ab-f38442aef4c6.mp4"};
+  // the owner's knight clips (Higgsfield, 5 Dec), kept in this repo - no outside link. 4 s loops, start = end frame.
+  // shown at 64 px, so the light 320 px copies without sound are used (originals 640 px stay in assets/v/mk-*.mp4)
+  const MKV = "assets/v/mk-";
+  const CLIPS = {"crown": MKV + "crown-320.mp4", "bubble": MKV + "bubble-320.mp4", "sword": MKV + "sword-320.mp4", "sleep": MKV + "sleep-320.mp4", "look": MKV + "look-320.mp4"};
   const mk = document.createElement("div"); mk.className = "mk"; mk.id = "kb-mk";
   mk.innerHTML = '<img src="assets/i/mascot.webp" alt=""><video muted playsinline preload="none"></video><span class="mk-say" role="status"></span>';
   document.body.appendChild(mk);
