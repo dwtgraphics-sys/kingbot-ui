@@ -1090,7 +1090,7 @@ img.cmdav{background:transparent!important;box-shadow:none!important;border-radi
 .ast-q{grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}.ast-q button{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:6px 4px;font-size:11px;line-height:1.25}
 .ast-q button.wide,.ast-live{grid-column:1/-1;flex-direction:row;padding:8px}.ast-log{min-height:50px}.ast-h{padding:9px 12px}.ast-in{padding:8px}}
 /* ---------- v197: live queue monitor ---------- */
-.oc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.oc-card{border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;background:#ffffff07}.oc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.oc-h small,.oc-a small{opacity:.7;font-size:12px}.oc-n{font-size:13px;margin:4px 0 6px;opacity:.85}.oc-a{display:flex;flex-direction:column;border-top:1px solid #ffffff12;padding:5px 0}.mb-r{display:flex;flex-wrap:wrap;gap:6px}#sub-left.warn{color:#ffb4a0}
+.oc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.oc-card{border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;background:#ffffff07}.oc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.oc-h small,.oc-a small{opacity:.7;font-size:12px}.oc-n{font-size:13px;margin:4px 0 6px;opacity:.85}.oc-a{display:flex;flex-direction:column;border-top:1px solid #ffffff12;padding:5px 0}.mb-r{display:flex;flex-wrap:wrap;gap:6px}.mb-tw{max-height:320px;overflow:auto;margin-top:8px;border:1px solid #ffffff1c;border-radius:12px}.mb-t{width:100%;border-collapse:collapse;font-size:12.5px}.mb-t th,.mb-t td{padding:5px 8px;border-bottom:1px solid #ffffff12;text-align:start;white-space:nowrap}.mb-t th{position:sticky;top:0;background:#141a24}#sub-left.warn{color:#ffb4a0}
 .nr-chip{font-size:11px;opacity:.8;margin-inline-start:6px}
 .mr2-home{cursor:pointer;border:1px solid rgba(226,176,74,.5);background:#1d170c;color:#ffd46a;font-weight:700;border-radius:10px;padding:3px 10px}.mr2-home:disabled{opacity:.5}
 .qm-card{border:1px solid rgba(226,176,74,.4);background:linear-gradient(180deg,rgba(32,25,12,.92),rgba(12,10,6,.95))}
@@ -3761,12 +3761,20 @@ const GROUPS = [
     { routine: "daily_objectives", on: true, icon: "list", name: "المهام اليومية", hint: "استلام مكافآت المهام اليومية وصناديق النقاط" },
     { routine: "vip_chests", on: true, icon: "gift", name: "صناديق VIP", hint: "مرة واحدة في اليوم (يبدأ اليوم الجديد 00:00 UTC) · صندوق النقاط + المجاني" },
     { routine: "read_mail", on: true, icon: "mail", name: "قراءة البريد", hint: "يقرأ كل الرسائل ويستلم كل المرفقات · يرسل الرسائل الخاصة إلى الإشعارات وتيليجرام" },
-    { routine: "events", icon: "trophy", name: "مكافآت الأحداث", hint: "كل ساعتين: يفتح صفحة الأحداث ويستلم مكافآت المراحل المكتملة قبل انتهاء الحدث · زر «استلام» فقط" } ] },
+    { routine: "events", icon: "trophy", name: "مكافآت الأحداث", hint: "كل ساعتين: يفتح صفحة الأحداث ويستلم مكافآت المراحل المكتملة قبل انتهاء الحدث · زر «استلام» فقط" },
+    /* v719 Phase 4 (from FanBot): reward activities, each its own routine */
+    { routine: "quest_rewards", icon: "list", name: "مكافآت المهام (الرئيسية والجانبية)", hint: "يستلم مكافآت المهام المنتهية فقط — دون صناديق المهام اليومية" },
+    { routine: "vip_gem_supply", icon: "gift", name: "إمداد VIP اليومي من الجواهر", hint: "صندوق VIP المجاني اليومي (فيه الجواهر) مرة في اليوم · لا يشتري شيئاً" },
+    { routine: "lucerne_scrolls", icon: "trophy", name: "لفائف لوسيرن", hint: "يستلم مكافآت لفائف لوسيرن الجاهزة · زر «استلام» فقط · لم يُرَ في اللعبة بعد" },
+    { routine: "expedition_rewards", icon: "trophy", name: "مكافآت الحملة اليومية", hint: "يستلم مكافآت الحملة (Expedition) اليومية · لا يشتري من متجر الأوسمة · لم يُرَ في اللعبة بعد" },
+    { routine: "travelers_tales", icon: "trophy", name: "حكايات المسافر", hint: "يستلم المكافآت والمحاولات المجانية فقط · لم يُرَ في اللعبة بعد" },
+    { routine: "chat_with_hero", icon: "trophy", name: "الدردشة مع البطل", hint: "الدردشة اليومية ومكافأتها · لم يُرَ في اللعبة بعد" },
+    { routine: "dispatch", icon: "flag", name: "الإيفاد (Dispatch)", hint: "يستلم المهمات المنتهية وصندوق الإشادة · بدء مهمات جديدة حسب الندرة إذا فعّلته · لم يُرَ في اللعبة بعد" } ] },
   { name: "إدارة التحالف", leader: true, items: [   // v627 (owner, 5 Dec): Leader plan
     { routine: "leader_resource_point", icon: "wheat", name: "نقطة الموارد", hint: "يضع نقطة موارد جديدة للتحالف عندما لا توجد واحدة (0/4) · يحتاج القائد أو لقباً فيه صلاحية البناء · باقة Leader" },
     { routine: "flag_credit", icon: "flag", name: "رصيد التحالف من بناء العلم", hint: "جيش صغير يبني علم التحالف ويكسب رصيد التحالف، ثم يرجع للمدينة عند الحد اليومي" },   // v659 (owner, 7 Dec)
     { routine: "leader_daily_credit", icon: "gift", name: "الرصيد اليومي (قريباً)", soon: true, hint: "❗ قريباً · باقة Leader" },
-    { routine: "leader_members", icon: "hands", name: "الأعضاء (قريباً)", soon: true, hint: "❗ قريباً · باقة Leader" },
+    { routine: "leader_members", icon: "hands", name: "الأعضاء", hint: "يقرأ جدول الأعضاء (الاسم، الرتبة، القوة، آخر ظهور) وطلبات الانضمام ويعلّمها بقائمتي القبول والحظر · لا يقبل ولا يطرد ولا يغيّر رتبة بعد · باقة Leader" },
     { routine: "leader_mobilization", icon: "trophy", name: "حدث تعبئة التحالف (قريباً)", soon: true, hint: "❗ قريباً · باقة Leader" } ] },
   { name: "إدارة المملكة", leader: true, items: [
     { routine: "leader_rally_mgmt", icon: "flag", name: "إدارة الحشود (قريباً)", soon: true, hint: "❗ قريباً · باقة Leader" },
@@ -3798,6 +3806,18 @@ const OPTS = {
               { k: "notify_private", type: "check", label: "إشعار فوري برسائل الخاص", def: true }],
   sunset_canyon: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [120, 180], min: 30, max: 1440 }],
   tavern: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [8, 10], min: 5, max: 600 }],
+  /* v719 Phase 4: reward activities */
+  quest_rewards: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [120, 240], min: 30, max: 1440 }],
+  lucerne_scrolls: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [360, 480], min: 60, max: 1440 }],
+  expedition_rewards: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [480, 720], min: 60, max: 1440 }],
+  travelers_tales: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [480, 720], min: 60, max: 1440 }],
+  chat_with_hero: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [480, 720], min: 60, max: 1440 }],
+  dispatch: [{ k: "every", type: "range", label: "يفحص كل (دقائق)", def: [120, 240], min: 30, max: 1440 },
+             { k: "start_new", type: "check", label: "ابدأ مهمات جديدة (لم يُرَ في اللعبة بعد)", def: false },
+             { k: "rarities", type: "multi", label: "الندرة التي يبدأها", def: ["legendary", "epic"],
+               choices: [["legendary", "أسطوري"], ["epic", "ملحمي"], ["elite", "نخبة"], ["common", "عادي"]] }],
+  leader_members: [{ k: "accept_list", type: "names", label: "قائمة القبول (أسماء أو أرقام، بفواصل)", def: "", ph: "Name1, 12345678" },
+                   { k: "blocked_list", type: "names", label: "قائمة الحظر (أسماء أو أرقام، بفواصل)", def: "", ph: "Name2" }],
   daily_objectives: [{ k: "every", type: "range", label: "يفحص كل (دقائق · يختار البوت داخل النطاق حسب ما وجده سابقاً)", def: [480, 480], min: 30, max: 1440 }],
   collect_city: [{ k: "every", type: "range", label: "يجمع كل (دقائق · يختار البوت داخل النطاق حسب ما وجده سابقاً)", def: [60, 180], min: 5, max: 600 }],
   upgrade_city_hall: [{ k: "every", type: "range", label: "يفحص كل (دقائق · يختار البوت داخل النطاق حسب ما وجده سابقاً)", def: [30, 45], min: 10, max: 600 },
@@ -3879,6 +3899,14 @@ const INFO = {
   events: "🏆 مكافآت الأحداث: كل ساعتين تقريباً (أو فور ظهور نقطة حمراء على زر الأحداث) يفتح صفحة الأحداث، ويمرّ على قائمة الأحداث حتى آخرها، ويدخل كل حدث عليه نقطة حمراء، ويضغط كل زر «استلام» جاهز وينزل في قائمة المكافآت حتى نهايتها. صفحة تسجيل الدخول اليومي (Claim Commanders) تُستلم بطاقاتها المضيئة. لا يضغط أبداً «اذهب» أو «شراء» ولا يصرف الجواهر — إذا ظهرت نافذة جواهر يضغط «لا» ويتوقف. عدد المكافآت المستلمة يُحسب في إحصائيات اليوم.",
   daily_objectives: "يستلم مكافآت المهام اليومية وصناديق النقاط كل 8 ساعات.",
   vip_chests: "يستلم صندوق VIP اليومي والصندوق المجاني مرة واحدة في اليوم بعد التجديد 00:00 بتوقيت غرينتش.",
+  quest_rewards: "يفتح نافذة المهام ويستلم مكافآت المهام الرئيسية والجانبية المنتهية بزر «استلام» الأخضر فقط، كل 2–4 ساعات. لا يفتح صناديق المهام اليومية (تبقى لنشاط «المهام اليومية»). إذا شغّلت النشاطين معاً فلا ضرر: من يصل أولاً يستلم.",
+  vip_gem_supply: "يفتح نافذة VIP (زر V) مرة في اليوم بعد 00:00 UTC ويستلم الصندوق المجاني اليومي الذي يأتي فيه إمداد الجواهر، وصندوق نقاط VIP. نفس عمل «صناديق VIP» — يكفي تشغيل واحد منهما. لا يشتري العرض المدفوع أبداً.",
+  lucerne_scrolls: "يبحث عن زر لفائف لوسيرن على الشاشة (صورة الزر إن سُجّلت على السيرفر أو الكلمة نفسها)، ثم يضغط فقط الأزرار التي نصّها «استلام / استلام الكل / جمع» بلا رقم سعر، في الصفحة الأولى ثم صفحة المكافآت. لا يشتري المستوى المدفوع ولا يضغط شيئاً فيه جواهر. إذا لم يجد الزر يرسل صورة الشاشة مرة في اليوم ويستريح 12 ساعة. لم يُرَ في اللعبة بعد.",
+  expedition_rewards: "يفتح الحملة (Expedition) بزرها الموجود على الشاشة ويستلم المكافآت اليومية الجاهزة بزر «استلام» فقط. لا يشتري من متجر الأوسمة ولا يحدّثه. إذا لم يجد الزر يرسل صورة مرة في اليوم ويستريح 12 ساعة. لم يُرَ في اللعبة بعد.",
+  travelers_tales: "يفتح حكايات المسافر بزرها على الشاشة ويستلم المكافآت والمحاولات المجانية فقط (زر «مجاني / استلام» بلا سعر). لا يستعمل محاولات مدفوعة. لم يُرَ في اللعبة بعد.",
+  chat_with_hero: "يفتح نافذة الدردشة مع البطل بزرها على الشاشة، ويضغط «دردشة» ثم «استلام» إن ظهرا. لم يُرَ في اللعبة بعد.",
+  dispatch: "يفتح الإيفاد بزره على الشاشة ويستلم المهمات المنتهية وصندوق الإشادة. إذا فعّلت «ابدأ مهمات جديدة» يبدأ فقط المهمات التي تظهر بجانبها كلمة الندرة التي اخترتها، بزر «إيفاد» في نفس السطر. لم يُرَ في اللعبة بعد — اترك البدء مطفأً حتى تتأكد من السجل.",
+  leader_members: "يفتح نافذة التحالف ← الأعضاء، ويفتح كل رتبة بكلماتها «Rank N» ويقرأ بطاقات الأعضاء: الاسم، القوة، آخر ظهور (يحرّك القائمة بعجلة الفأرة 6 مرات كحد أقصى لكل رتبة). الرقم التعريفي (ID) لا يُقرأ لأنه يحتاج ضغطة على كل عضو. يقرأ طلبات الانضمام ويعلّم من في قائمة القبول أو الحظر. لا يقبل ولا يرفض ولا يطرد ولا يغيّر الرتب — هذه تنتظر موافقة المالك على التصميم، ثم تعمل فقط لحساب برتبة R4 أو R5. يُقرأ مرة واحدة، ثم عند الضغط على «اقرأ الآن».",
   vip_shop: "يفتح متجر VIP مرة في اليوم ويشتري كل الحزم التي سعرها موارد فقط (لا يشتري بالمجوهرات). وقت تجديد المتجر يظهر في الصفحة الرئيسية.",
   read_mail: "يفتح البريد (زر M) ويمر على تبويبات الخاص والتقارير والتحالف والنظام. في كل تبويب فيه رسائل جديدة يضغط «قراءة واستلام الكل» فيستلم كل المرفقات والمكافآت. قبل ذلك يقرأ رسائل الخاص الجديدة ويرسلها إلى صفحة الإشعارات وإلى تيليجرام. لا يشتري شيئاً ولا يستخدم المجوهرات.",
   sunset_canyon: "يلعب المحاولات المجانية السبع في وادي الغروب ضد أضعف خصم ويتخطى المعركة. لا يضغط تحديث ولا يشتري محاولات.",
@@ -5205,7 +5233,8 @@ function gatherBox(t) {
   while (t.queues.length < N) t.queues.push(fresh());
   t.queues = t.queues.slice(0, N).map(q => Object.assign(fresh(), q && typeof q === "object" ? q : {}));
   ["send_marches", "kinds", "reserve", "balanced_mode", "target_ratios"].forEach(k => delete t[k]);
-  const dflt = { smart_gather: false, attack_return_on: false, attack_wait_min: 30, radius_km: 50, use_boost: false, own_territory: false, stop_hospital_full: false };
+  const dflt = { smart_gather: false, attack_return_on: false, attack_wait_min: 30, radius_km: 50, use_boost: false, own_territory: false, stop_hospital_full: false,
+                 least_first: false, stop_at_on: false, stop_at_m: { food: 0, wood: 0, stone: 0, gold: 0 } };
   Object.keys(dflt).forEach(k => { if (t[k] === undefined) t[k] = dflt[k]; });
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const numIn = (obj, k, min, max, w) => { const i = el("input"); i.type = "number"; i.min = min; i.max = max; i.value = obj[k]; i.className = "bq-num"; if (w) i.style.width = w;
@@ -5241,11 +5270,28 @@ function gatherBox(t) {
   draw();
   const lrow = (k, txt, par) => { const r = el("label", "bq-row"); r.append(chk(t, k), el("span", null, txt)); (par || w).appendChild(r); return r; };
   const a1 = lrow("attack_return_on", L("عند الهجوم عليك: عُد وانتظر", "If being attacked, return and wait")); a1.append(numIn(t, "attack_wait_min", 1, 240), el("span", null, L("دقيقة", "minutes")));
-  lrow("smart_gather", L("🧠 تجميع أذكى — المورد الأكثر حاجة أولاً", "🧠 Smarter gathering — the most-needed resource first"));
+  if (!t.stop_at_m || typeof t.stop_at_m !== "object") t.stop_at_m = { food: 0, wood: 0, stone: 0, gold: 0 };
+  const sg = lrow("smart_gather", L("🧠 تجميع أذكى — المورد الأكثر حاجة أولاً", "🧠 Smarter gathering — the most-needed resource first"));
+  /* v719 Phase 4 (from FanBot): least-first with weights, stop at an amount, other alliances' land */
+  const lf = lrow("least_first", L("⚖️ اجمع ما تملك المدينة أقلّه (2 طعام = 2 خشب = 1.5 حجر = 1 ذهب)", "⚖️ Gather what the city has least of (2 food = 2 wood = 1.5 stone = 1 gold)"));
+  const exclusive = (a, b, ka, kb) => a.querySelector("input").addEventListener("change", () => { if (t[ka]) { t[kb] = false; b.querySelector("input").checked = false; } });
+  exclusive(sg, lf, "smart_gather", "least_first"); exclusive(lf, sg, "least_first", "smart_gather");
+  w.appendChild(el("p", "note", L("يقرأ البوت شريط الموارد قبل الإرسال ويختار المورد الأقل بعد القسمة على وزنه: الذهب أغلى فيكفي منه أقل. كل جيش يُرسل يُحسب، فالجيوش تتوزع إذا تقاربت الموارد. يُختار فقط من موارد الخانة.",
+    "The bot reads the resource bar before sending and picks the resource that is lowest after dividing by its weight: gold is worth more, so less of it is enough. Each army sent is counted, so armies are shared when resources are close. Only the queue's own resources are chosen.")));
+  const sa = lrow("stop_at_on", L("🛑 أوقف جمع المورد عند الكمية", "🛑 Stop gathering a resource at an amount"));
+  const sab = el("div", "bq-sub");
+  RS.forEach(([k, ar, en]) => { const r = el("div", "bq-row"); const i = el("input"); i.type = "number"; i.min = 0; i.max = 100000; i.step = "0.5"; i.className = "bq-num"; i.style.width = "84px";
+    i.value = +t.stop_at_m[k] || 0; i.addEventListener("change", () => { t.stop_at_m[k] = Math.max(0, Math.min(100000, Math.round((+i.value || 0) * 10) / 10)); i.value = t.stop_at_m[k]; });
+    r.append(el("span", null, L(ar, en)), i, el("span", null, L("مليون (0 = بلا حد)", "million (0 = no limit)"))); sab.appendChild(r); });
+  sab.appendChild(el("p", "note", L("عندما يبلغ مخزون المدينة الكمية لا يُرسل جيش لهذا المورد؛ وإذا بلغتها كل موارد الخانة تُترك الخانة. الجيوش التي في الطريق تُكمل جمعها.",
+    "When the city's stock reaches the amount no army is sent for that resource; a queue whose resources all reached it is left. Armies already out finish their gathering.")));
+  w.appendChild(sab); const sav = () => sab.classList.toggle("bq-dis", !t.stop_at_on); sav(); sa.querySelector("input").addEventListener("change", sav);
+  lrow("own_territory", L("🚫 لا تجمع في أراضي التحالفات الأخرى", "🚫 Do not gather on other alliances’ territory"));
+  w.appendChild(el("p", "note", L("بعد البحث يقرأ البوت نافذة المنجم: إذا ظهر فيها وسم تحالف غير وسم تحالفك يتركه ويجرّب المورد التالي. يحتاج قراءة الملف الشخصي (وسم تحالفك)؛ بدونها لا يترك شيئاً. لم يُرَ في اللعبة بعد.",
+    "After the search the bot reads the deposit window: an alliance tag that is not yours there means it is left and the next resource is tried. It needs your profile read (your alliance tag); without it nothing is skipped. Not yet seen in the game.")));
   const soon = el("div", "bq-soon"); soon.append(el("b", null, L("قريباً (البوت لا يتبعها بعد):", "Coming soon (the bot does not follow these yet):")));
   const s1 = el("div", "bq-row"); s1.append(el("span", null, L("نطاق البحث", "Search radius")), numIn(t, "radius_km", 1, 100), el("span", null, L("كم", "km"))); soon.appendChild(s1);
   lrow("use_boost", L("استخدام تعزيز الجمع المحسَّن (8 ساعات أولاً)", "Use Enhanced Gathering boost (8-hour first)"), soon);
-  lrow("own_territory", L("لا تجمع في أراضي التحالفات الأخرى", "Do not gather on other alliances’ territory"), soon);
   lrow("stop_hospital_full", L("توقف عند امتلاء المستشفى", "Stop when the hospital is full"), soon);
   soon.querySelectorAll("input").forEach(i => i.disabled = true); w.appendChild(soon);
   return w;
@@ -5559,6 +5605,8 @@ const WKO_RT = { queue_manager: ["مدير الطوابير", "Queue manager"], 
   alliance_tech: ["تقنية التحالف", "Alliance tech"], rally_fort: ["حشد الحصون", "Fort rallies"], join_rally: ["الانضمام للحشود", "Join rallies"],
   attack_barbarians: ["مهاجمة البرابرة", "Barbarians"], chain_barbarians: ["سلسلة البرابرة", "Chain Barbarians"], hunt_guardians: ["صيد الحراس", "Guardians"], tavern: ["الحانة", "Tavern"],
   tavern_legendary: ["الحانة الأسطورية", "Legendary tavern"], merchant: ["التاجر الغامض", "Merchant"], vip_chests: ["صناديق VIP", "VIP chests"],
+  quest_rewards: ["مكافآت المهام", "Quest rewards"], vip_gem_supply: ["إمداد VIP من الجواهر", "VIP gem supply"], lucerne_scrolls: ["لفائف لوسيرن", "Lucerne Scrolls"],
+  expedition_rewards: ["مكافآت الحملة", "Expedition rewards"], travelers_tales: ["حكايات المسافر", "Traveler's Tales"], chat_with_hero: ["الدردشة مع البطل", "Chat With Hero"], dispatch: ["الإيفاد", "Dispatch"],
   vip_shop: ["متجر VIP", "VIP shop"], daily_objectives: ["المهام اليومية", "Daily objectives"], read_mail: ["قراءة البريد", "Mail"],
   events: ["مكافآت الأحداث", "Event rewards"], sunset_canyon: ["وادي الغروب", "Sunset Canyon"], read_profile: ["قراءة الملف الشخصي", "Read profile"],
   read_characters: ["قراءة الشخصيات", "Read characters"], read_marches: ["قراءة المسيرات", "Read marches"], read_commanders: ["قراءة القادة", "Read commanders"],
@@ -5623,8 +5671,13 @@ function kbPhase2(c) {
     mb.innerHTML = m ? '<p class="note">' + L("قُرئ ", "Read ") + esc(m.at || "") + (m.char ? " · " + esc(m.char) : "") + '</p>' +
       '<div class="mb-r">' + (m.total ? '<span class="chip">' + L("الأعضاء ", "Members ") + esc(m.total) + '</span>' : "") +
       Object.entries(m.ranks || {}).sort().reverse().map(([k, v]) => '<span class="chip">' + esc(k) + " " + esc(v) + '</span>').join("") + '</div>' +
-      (m.applications ? '<p class="note">' + L("طلبات الانضمام: ", "Applications: ") + esc(String(m.applications).slice(0, 160)) + '</p>' : "")
-      : '<p class="note">' + L("لم تُقرأ قائمة الأعضاء بعد — اضغط «اقرأ الآن».", "The member list has not been read yet — press “Read now”.") + '</p>'; }
+      (m.applications ? '<p class="note">' + L("طلبات الانضمام: ", "Applications: ") + esc(String(m.applications).slice(0, 160)) + '</p>' : "") +
+      (m.my_rank ? '<p class="note">' + L("رتبة هذا الحساب: ", "This account's rank: ") + esc(m.my_rank) + (m.can_manage ? "" : L(" — أزرار الإدارة تظهر لـ R4/R5 فقط", " — manage buttons are for R4/R5 only")) + '</p>' : "") +
+      (Array.isArray(m.app_marks) && m.app_marks.length ? '<div class="mb-r">' + m.app_marks.map(a => '<span class="chip">' + (a.list === "blocked" ? "⛔ " : "✅ ") + esc(a.name) + '</span>').join("") + '</div>' : "") +
+      (Array.isArray(m.table) && m.table.length ? '<div class="mb-tw"><table class="mb-t"><thead><tr><th>' + L("الاسم", "Name") + '</th><th>' + L("الرتبة", "Rank") + '</th><th>' + L("القوة", "Power") + '</th><th>' + L("آخر ظهور", "Last seen") + '</th><th>ID</th></tr></thead><tbody>' +
+        m.table.slice().sort((a, b) => (b.rank || "").localeCompare(a.rank || "") || (+b.power || 0) - (+a.power || 0)).map(r => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.rank) + '</td><td>' + ((+r.power || 0) ? (+r.power).toLocaleString("en") : "—") + '</td><td>' + esc(r.seen || "—") + '</td><td>' + esc(r.id || "—") + '</td></tr>').join("") +
+        '</tbody></table></div><p class="note">' + L("الرقم التعريفي لا يُقرأ بعد (يحتاج ضغطة على كل عضو). القبول والرفض والطرد وتغيير الرتب لا تعمل حتى يوافق المالك على التصميم.", "The ID is not read yet (one tap per member). Accept / reject / kick / rank change wait for the owner's approval of the design.") + '</p>' : "")
+      : '<p class="note">'  + L("لم تُقرأ قائمة الأعضاء بعد — اضغط «اقرأ الآن».", "The member list has not been read yet — press “Read now”.") + '</p>'; }
 }
 document.addEventListener("DOMContentLoaded", () => { try {
   const b = $("b-members"); if (!b) return;
@@ -5634,7 +5687,22 @@ document.addEventListener("DOMContentLoaded", () => { try {
       watchAction(id, "m-mb", "✅ " + L("قُرئت قائمة الأعضاء الآن.", "The member list was read.")); } });
 } catch (_) {} });
 /* v710 Phase 1: "next in N min" beside every activity that is on (city.next_runs = routine -> epoch, from the bot) */
+/* v719 Phase 4: last result of each reward activity (city.rewards from the bot) beside its name */
+function kbRewardChips(c) {
+  const rw = (c && c.rewards) || {};
+  document.querySelectorAll(".rw-chip").forEach(x => x.remove());
+  Object.entries(rw).forEach(([r, e]) => {
+    const inp = document.getElementById("en-" + r); const row = inp && inp.closest(".task"); const nm = row && row.querySelector(".name");
+    if (!nm || !e || typeof e !== "object") return;
+    const t = e.state === "no_entry" ? L("⚠️ لم يجد زره على الشاشة", "⚠️ its button was not found")
+      : e.state === "no_window" ? L("⚠️ لم يتعرّف على النافذة", "⚠️ window not recognised")
+      : e.state === "retry" ? L("↻ سيحاول لاحقاً", "↻ will try again")
+      : (+e.n ? L("✅ استلم " + (+e.n), "✅ claimed " + (+e.n)) : L("✓ لا شيء جاهز", "✓ nothing ready")) + (+e.started ? L(" · بدأ " + (+e.started), " · started " + (+e.started)) : "");
+    nm.insertAdjacentHTML("beforeend", ' <span class="chip rw-chip" title="' + L("آخر نتيجة لهذا النشاط", "This activity's last result") + '">' + t + "</span>");
+  });
+}
 function kbNextRuns(c) {
+  try { kbRewardChips(c); } catch (_) {}
   const nr = (c && c.next_runs) || {}, now = Date.now() / 1000;
   document.querySelectorAll(".nr-chip").forEach(x => x.remove());
   Object.entries(nr).forEach(([r, at]) => {
@@ -6344,7 +6412,7 @@ const PLAN_TIERS = {
   solo_leader_bundle: { name: "Solo + Leader", ar: "سولو + القائد", price: "19.99$", groups: ["solo", "leader"] },
   group: { name: "Group", ar: "المجموعات", price: "مخصص", groups: ["solo", "leader"] },
   farms: { name: "باقة المزارع", ar: "Farms", price: "خفيفة", groups: ["solo"],   // v312: light plan - only these
-    only: ["gather", "collect_city", "city_tasks", "attack_barbarians", "alliance_flag", "tavern", "tavern_legendary", "daily_objectives", "daily_rewards", "vip_chests"] } };
+    only: ["gather", "collect_city", "city_tasks", "attack_barbarians", "alliance_flag", "tavern", "tavern_legendary", "daily_objectives", "daily_rewards", "vip_chests", "quest_rewards", "vip_gem_supply"] } };
 const PLAN_ALIAS = { farm: "farms", bundle: "solo_leader_bundle", "solo+leader": "solo_leader_bundle", solo_leader: "solo_leader_bundle", multi: "group" };
 let PLAN_CFG = null;
 function planTier() { const t = String((typeof settings === "object" && settings && settings.plan) || "").trim().toLowerCase(); const k = PLAN_ALIAS[t] || t; return PLAN_TIERS[k] ? k : ""; }
